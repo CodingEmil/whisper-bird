@@ -304,7 +304,6 @@ fn process(
 ) -> anyhow::Result<()> {
     let st = state();
     let s = st.settings();
-    let processing = Instant::now();
     let samples = rec.stop()?;
     let duration_ms = started.elapsed().as_millis() as i64;
     let peak = samples.iter().fold(0.0f32, |m, v| m.max(v.abs()));
@@ -444,10 +443,6 @@ fn process(
         overlay::set(OverlayPhase::Warning, Some(w), false, None);
         schedule_idle(3500);
     } else {
-        // Der Stopp-Pfiff kam schon; der Triller meldet nur längeres Warten (z. B. Enhance).
-        if s.sounds && processing.elapsed() >= Duration::from_millis(1500) {
-            sounds::play(Sound::Done, s.sound_volume);
-        }
         overlay::set(OverlayPhase::Done, None, enhance, None);
         schedule_idle(700);
     }
