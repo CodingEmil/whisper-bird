@@ -264,11 +264,11 @@ pub fn set(phase: Phase, message: Option<String>, enhance: bool, progress: Optio
         if phase == Phase::Idle && !s.show_floating_icon {
             // Nächste Aufnahme startet wieder an der eingestellten Position.
             *DRAGGED.lock().unwrap() = None;
-            let _ = w.hide();
+            hide(&w);
             return;
         }
         if phase == Phase::Idle && hidden_for_session() {
-            let _ = w.hide();
+            hide(&w);
             return;
         }
         place(&app, &w, phase, s.show_floating_icon, s.floating_pos, s.overlay_position);
@@ -351,6 +351,23 @@ fn default_center(app: &AppHandle) -> (f64, f64) {
         }
         None => (1200.0, 700.0),
     }
+}
+
+/// Gegenstück zu `show_no_activate`: Das zeigt das Fenster unter Windows an tao
+/// vorbei, tao hält es deshalb für versteckt und `w.hide()` täte nichts.
+fn hide(w: &WebviewWindow) {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
+        if let Ok(h) = w.hwnd() {
+            unsafe {
+                let _ = ShowWindow(HWND(h.0 as *mut _), SW_HIDE);
+            }
+            return;
+        }
+    }
+    let _ = w.hide();
 }
 
 /// Zeigt das Fenster ganz oben, ohne es zu aktivieren.
