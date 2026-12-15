@@ -29,7 +29,7 @@ pub fn t(lang: &str, key: &str) -> String {
         "tray_quit" => if de { "Whisper Bird beenden" } else { "Quit Whisper Bird" },
         "tray_none" => if de { "Noch keine Transkription" } else { "No transcription yet" },
         "tray_copy_hint" => if de { "Klicken zum Kopieren" } else { "Click to copy" },
-        "tray_hide_icon" => if de { "Floating Icon ausblenden" } else { "Hide floating icon" },
+        "tray_hide_icon" => if de { "Bis zum Neustart ausblenden" } else { "Hide until restart" },
         "files_done" => if de { "Fertig" } else { "Done" },
         "files_failed" => if de { "Datei konnte nicht transkribiert werden" } else { "Could not transcribe file" },
         "speaker" => if de { "Sprecher" } else { "Speaker" },

@@ -84,6 +84,10 @@ pub fn set_settings(app: AppHandle, patch: serde_json::Value) -> CmdResult<Setti
         log::set_max_level(if new.debug_logging { log::LevelFilter::Debug } else { log::LevelFilter::Info });
     }
     if old.show_floating_icon != new.show_floating_icon || old.overlay_position != new.overlay_position {
+        // Wer das Icon in den Einstellungen einschaltet, will es auch sehen.
+        if new.show_floating_icon && !old.show_floating_icon {
+            crate::overlay::set_hidden_for_session(false);
+        }
         crate::overlay::refresh();
     }
     if !old.check_updates && new.check_updates {

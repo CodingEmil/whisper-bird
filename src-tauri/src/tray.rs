@@ -137,7 +137,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let file = MenuItem::with_id(app, "file", t(lang, "tray_file"), true, None::<&str>)?;
     let ptt = CheckMenuItem::with_id(app, "ptt", t(lang, "tray_ptt"), true, s.activation == Activation::PushToTalk, None::<&str>)?;
     let enhance = CheckMenuItem::with_id(app, "enhance", t(lang, "tray_enhance"), true, s.enhance_mode == EnhanceMode::Always, None::<&str>)?;
-    let floating = CheckMenuItem::with_id(app, "floating", t(lang, "tray_floating"), true, s.show_floating_icon, None::<&str>)?;
+    let floating = CheckMenuItem::with_id(app, "floating", t(lang, "tray_floating"), true, s.show_floating_icon && !crate::overlay::hidden_for_session(), None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", t(lang, "tray_settings"), true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", t(lang, "tray_quit"), true, None::<&str>)?;
     let sep = || PredefinedMenuItem::separator(app);
@@ -220,9 +220,15 @@ pub fn handle_menu(app: &AppHandle, id: &str) {
             });
             rebuild();
         }
-        "floating" | "hide_icon" => {
-            st.update_settings(|s| s.show_floating_icon = if id == "hide_icon" { false } else { !s.show_floating_icon });
-            crate::overlay::refresh();
+        // Rechtsklick auf das Icon: nur bis zum nächsten Start ausblenden.
+        "hide_icon" => {
+            crate::overlay::set_hidden_for_session(true);
+            rebuild();
+        }
+        "floating" => {
+            let visible = st.settings().show_floating_icon && !crate::overlay::hidden_for_session();
+            st.update_settings(|s| s.show_floating_icon = !visible);
+            crate::overlay::set_hidden_for_session(false);
             rebuild();
         }
         "settings" => crate::show_main_window(None),

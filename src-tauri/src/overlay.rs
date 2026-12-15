@@ -5,6 +5,7 @@
 use crate::settings::OverlayPosition;
 use crate::state::state;
 use serde::Serialize;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Monitor, PhysicalPosition,
@@ -36,6 +37,20 @@ pub struct OverlayState {
 }
 
 static CURRENT: Mutex<Phase> = Mutex::new(Phase::Idle);
+
+/// Per Rechtsklick ausgeblendet: Das Floating Icon verschwindet im Ruhezustand
+/// bis zum nächsten Start der App; beim Diktat erscheint die Pille trotzdem an
+/// seiner Stelle. Bewusst nicht in den Einstellungen gespeichert.
+static HIDDEN_FOR_SESSION: AtomicBool = AtomicBool::new(false);
+
+pub fn hidden_for_session() -> bool {
+    HIDDEN_FOR_SESSION.load(Ordering::Relaxed)
+}
+
+pub fn set_hidden_for_session(hidden: bool) {
+    HIDDEN_FOR_SESSION.store(hidden, Ordering::Relaxed);
+    refresh();
+}
 
 /// Zuletzt von uns gesetzte Fensterposition und die Mitte, aus der sie
 /// berechnet wurde. Weicht die echte Position davon ab, hat der Nutzer gezogen.
@@ -249,6 +264,10 @@ pub fn set(phase: Phase, message: Option<String>, enhance: bool, progress: Optio
         if phase == Phase::Idle && !s.show_floating_icon {
             // Nächste Aufnahme startet wieder an der eingestellten Position.
             *DRAGGED.lock().unwrap() = None;
+            let _ = w.hide();
+            return;
+        }
+        if phase == Phase::Idle && hidden_for_session() {
             let _ = w.hide();
             return;
         }
