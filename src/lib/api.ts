@@ -266,6 +266,7 @@ export const api = {
   historyQuery: (query: HistoryQuery) => invoke<HistoryEntry[]>("history_query", { query }),
   historyDelete: (id: number) => invoke<void>("history_delete", { id }),
   historyClear: () => invoke<void>("history_clear"),
+  historyClearLegacyMeetings: () => invoke<void>("history_clear_legacy_meetings"),
   stats: () => invoke<Stats>("stats"),
   resetStats: () => invoke<void>("reset_stats"),
   copyText: (text: string) => invoke<void>("copy_text", { text }),

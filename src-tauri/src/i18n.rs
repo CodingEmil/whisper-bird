@@ -4,6 +4,7 @@ pub fn t(lang: &str, key: &str) -> String {
     let de = lang == "de";
     let s = match key {
         "no_model" => if de { "Kein Spracherkennungsmodell installiert – bitte unter „Modelle“ laden." } else { "No speech model installed – download one under “Models”." },
+        "meeting_model_missing" => if de { "Das gewählte Modell für Meetings und Dateien fehlt. Bitte unter „Modelle“ neu auswählen." } else { "The selected model for meetings and files is unavailable. Choose another under “Models”." },
         "enhance_failed" => if de { "Enhance fehlgeschlagen – Rohtext eingefügt" } else { "Enhance failed – inserted plain transcription" },
         "enhance_not_ready" => if de { "Enhance ist nicht eingerichtet – Rohtext eingefügt" } else { "Enhance is not set up – inserted plain transcription" },
         "mic_failed" => if de { "Mikrofon-Fehler" } else { "Microphone error" },

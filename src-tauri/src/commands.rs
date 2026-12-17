@@ -361,6 +361,11 @@ pub fn history_delete(id: i64) -> CmdResult<()> {
 }
 
 #[tauri::command]
+pub fn history_clear_legacy_meetings() -> CmdResult<()> {
+    state().history.clear_legacy_meetings().map_err(err)
+}
+
+#[tauri::command]
 pub fn history_clear() -> CmdResult<()> {
     state().history.clear().map_err(err)
 }

@@ -5,7 +5,7 @@
 //! erhalten: Das Mikrofon ist „Ich“ (ohne Echo der Lautsprecher), nur die
 //! Gegenseite im PC-Audio wird nach Sprechern aufgeteilt.
 
-use crate::asr::{Asr, AsrOptions};
+use crate::asr::{Asr, AsrModel, AsrOptions};
 use crate::audio::{self, loopback::Loopback, mic::MicRecording, sounds};
 use crate::catalog;
 use crate::history::NewEntry;
@@ -84,7 +84,8 @@ fn dir(id: &str) -> PathBuf {
 
 pub fn save(m: &Meeting) -> anyhow::Result<()> {
     let d = dir(&m.id);
-    std::fs::create_dir_all(&d)?;
+    // Nur start() darf den Ordner anlegen. Ein verspätetes Notizergebnis
+    // darf ein inzwischen gelöschtes Meeting nicht wiederherstellen.
     let tmp = d.join("meeting.json.tmp");
     std::fs::write(&tmp, serde_json::to_vec_pretty(m)?)?;
     std::fs::rename(tmp, d.join("meeting.json"))?;
@@ -92,10 +93,12 @@ pub fn save(m: &Meeting) -> anyhow::Result<()> {
 }
 
 pub fn load(id: &str) -> anyhow::Result<Meeting> {
-    if id.contains(['/', '\\', '.']) {
+    if id.is_empty() || !id.bytes().all(|c| c.is_ascii_digit() || matches!(c, b'-' | b'_')) {
         anyhow::bail!("ungültige ID");
     }
-    Ok(serde_json::from_slice(&std::fs::read(dir(id).join("meeting.json"))?)?)
+    let meeting: Meeting = serde_json::from_slice(&std::fs::read(dir(id).join("meeting.json"))?)?;
+    anyhow::ensure!(meeting.id == id, "Meeting-ID passt nicht zum Ordner");
+    Ok(meeting)
 }
 
 fn emit_update(m: &Meeting) {
@@ -137,7 +140,9 @@ pub fn delete(id: &str) -> anyhow::Result<()> {
     if state().meeting.active_id().as_deref() == Some(id) {
         anyhow::bail!("Meeting läuft noch");
     }
-    load(id)?; // validiert die ID
+    let m = load(id)?;
+    // Bei Datenbankfehlern bleibt das Meeting erhalten und der Vorgang wiederholbar.
+    state().history.delete_meeting(id, m.created_at, m.duration_ms, &transcript_text(&m))?;
     std::fs::remove_dir_all(dir(id))?;
     Ok(())
 }
@@ -160,14 +165,12 @@ pub fn start() -> Result<String, String> {
     if st.dictation.is_busy() {
         return Err("Diktat läuft gerade".into());
     }
-    if st.usable_asr_model().is_none() {
-        return Err(t(&s.ui_language, "no_model"));
-    }
+    let model = st.long_asr_model().map_err(|e| e.to_string())?;
     if !st.model_installed(catalog::VAD_MODEL) {
         return Err("VAD-Modell fehlt – bitte unter „Modelle“ laden.".into());
     }
     let now = chrono::Local::now();
-    let id = now.format("%Y-%m-%d_%H-%M-%S").to_string();
+    let id = now.format("%Y-%m-%d_%H-%M-%S_%3f").to_string();
     let title = format!("{} {}", t(&s.ui_language, "meeting_title"), now.format("%d.%m.%Y %H:%M"));
     let meeting = Meeting {
         id: id.clone(),
@@ -182,6 +185,7 @@ pub fn start() -> Result<String, String> {
         error: None,
         diarized: false,
     };
+    std::fs::create_dir(dir(&id)).map_err(|e| e.to_string())?;
     save(&meeting).map_err(|e| e.to_string())?;
     let stop = Arc::new(AtomicBool::new(false));
     *st.meeting.active.lock().unwrap() = Some(Active {
@@ -196,9 +200,7 @@ pub fn start() -> Result<String, String> {
     std::thread::Builder::new()
         .name("meeting".into())
         .spawn(move || {
-            let result = run(meeting, &stop);
-            *state().meeting.active.lock().unwrap() = None;
-            crate::tray::set_status("idle");
+            let result = run(meeting, &stop, model);
             if let Err((mut m, e)) = result {
                 log::error!("Meeting fehlgeschlagen: {e:#}");
                 m.status = "error".into();
@@ -206,6 +208,8 @@ pub fn start() -> Result<String, String> {
                 let _ = save(&m);
                 emit_update(&m);
             }
+            *state().meeting.active.lock().unwrap() = None;
+            crate::tray::set_status("idle");
             state().restore_dictation_model();
         })
         .map_err(|e| e.to_string())?;
@@ -233,7 +237,7 @@ struct Levels {
 
 type Failure = (Meeting, anyhow::Error);
 
-fn run(mut m: Meeting, stop: &AtomicBool) -> Result<(), Failure> {
+fn run(mut m: Meeting, stop: &AtomicBool, model: AsrModel) -> Result<(), Failure> {
     let st = state();
     let s = st.settings();
     macro_rules! tryf {
@@ -244,7 +248,6 @@ fn run(mut m: Meeting, stop: &AtomicBool) -> Result<(), Failure> {
             }
         };
     }
-    let model = tryf!(st.long_asr_model());
     tryf!(st.asr.ensure_loaded(&model));
     tryf!(st.load_vad());
 
@@ -399,7 +402,8 @@ fn run(mut m: Meeting, stop: &AtomicBool) -> Result<(), Failure> {
 
     let transcript = transcript_text(&m);
     if !transcript.is_empty() {
-        if let Ok(entry) = st.history.add(
+        if let Ok(entry) = st.history.add_meeting(
+            &m.id,
             NewEntry {
                 text: transcript.clone(),
                 raw_text: String::new(),

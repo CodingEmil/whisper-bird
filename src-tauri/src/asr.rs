@@ -10,7 +10,8 @@ use transcribe_cpp::{
     VadSession,
 };
 
-/// Modell, auf das ein langer Lauf (Meeting, Datei) festgelegt ist.
+/// Modell, auf das ein Auftrag (Diktat, Meeting, Datei) festgelegt ist.
+#[derive(Clone)]
 pub struct AsrModel {
     pub id: String,
     pub path: PathBuf,

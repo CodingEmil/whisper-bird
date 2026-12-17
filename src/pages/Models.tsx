@@ -265,6 +265,9 @@ export default function Models() {
   const byKind = (k: ModelKind[]) => models.filter((m) => k.includes(m.kind));
   const installed = byKind(["asr"]).filter((m) => m.installed).map((m): [string, string] => [m.id, m.name]);
   if (s.asr_remote_url) installed.push(["remote", `Remote (${s.asr_remote_model})`]);
+  const missing = s.meeting_asr_model && !installed.some(([id]) => id === s.meeting_asr_model);
+  const meetingOptions: [string, string][] = [["", t("models.usage_same")], ...installed];
+  if (missing) meetingOptions.push([s.meeting_asr_model, t("models.missing")]);
 
   return (
     <>
@@ -273,15 +276,15 @@ export default function Models() {
       </header>
       <p className="page-sub">{t("models.subtitle")}</p>
 
-      {installed.length > 0 && (
+      {(installed.length > 0 || missing) && (
         <Card title={t("models.usage")}>
           <Row label={t("models.usage_dictation")} hint={t("models.usage_dictation_hint")}>
             <Select value={s.asr_model} options={installed} onChange={(asr_model) => update({ asr_model })} />
           </Row>
-          <Row label={t("models.usage_meeting")} hint={t("models.usage_meeting_hint")}>
+          <Row label={t("models.usage_meeting")} hint={t(missing ? "models.missing_hint" : "models.usage_meeting_hint")}>
             <Select
               value={s.meeting_asr_model}
-              options={[["", t("models.usage_same")], ...installed]}
+              options={meetingOptions}
               onChange={(meeting_asr_model) => update({ meeting_asr_model })}
             />
           </Row>

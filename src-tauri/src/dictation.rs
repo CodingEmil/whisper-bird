@@ -1,6 +1,6 @@
 //! Diktat-Ablauf: Aufnahme → Transkription → Aufräumen → (Enhance) → Einfügen.
 
-use crate::asr::AsrOptions;
+use crate::asr::{AsrModel, AsrOptions};
 use crate::audio::{self, ducking, mic::MicRecording, sounds::{self, Sound}};
 use crate::enhance::DictationContext;
 use crate::history::NewEntry;
@@ -32,7 +32,7 @@ pub enum Mode {
 enum Phase {
     Idle,
     Starting { mode: Mode, stop_requested: bool, generation: u64 },
-    Recording { rec: MicRecording, started: Instant, mode: Mode, app: AppContext },
+    Recording { rec: MicRecording, started: Instant, mode: Mode, app: AppContext, model: AsrModel },
     Processing { cancel: CancelToken },
 }
 
@@ -99,7 +99,7 @@ impl Dictation {
             schedule_idle(2500);
             return;
         }
-        if st.usable_asr_model().is_none() {
+        let Some(model) = st.usable_asr_model() else {
             if s.sounds {
                 sounds::play(Sound::Error, s.sound_volume);
             }
@@ -107,7 +107,7 @@ impl Dictation {
             schedule_idle(4000);
             crate::show_main_window(Some("models"));
             return;
-        }
+        };
         let generation = {
             let mut phase = self.phase.lock().unwrap();
             if !matches!(*phase, Phase::Idle) {
@@ -158,6 +158,7 @@ impl Dictation {
                         started: Instant::now(),
                         mode,
                         app: app_ctx,
+                        model: model.clone(),
                     };
                     drop(phase);
                     if s.audio_ducking {
@@ -186,7 +187,7 @@ impl Dictation {
             }
             // Modell und ggf. Enhance schon während des Sprechens vorbereiten.
             let st = state();
-            if let Err(e) = st.load_asr() {
+            if let Err(e) = st.asr.ensure_loaded(&model) {
                 log::error!("Modell konnte nicht geladen werden: {e:#}");
             }
             if enhance && st.enhancer.ready(&s).is_ok() {
@@ -201,7 +202,7 @@ impl Dictation {
             Phase::Starting { mode, generation, .. } => {
                 *phase = Phase::Starting { mode, stop_requested: true, generation };
             }
-            Phase::Recording { rec, started, mode, app } => {
+            Phase::Recording { rec, started, mode, app, model } => {
                 let cancel = CancelToken::new();
                 *phase = Phase::Processing { cancel: cancel.clone() };
                 drop(phase);
@@ -211,7 +212,7 @@ impl Dictation {
                 }
                 ducking::restore();
                 std::thread::spawn(move || {
-                    let result = process(rec, started, mode, app, &cancel);
+                    let result = process(rec, started, mode, app, &model, &cancel);
                     *self.phase.lock().unwrap() = Phase::Idle;
                     state().hotkeys.set_cancel_active(false);
                     emit_status("idle", None);
@@ -300,6 +301,7 @@ fn process(
     started: Instant,
     mode: Mode,
     app_ctx: AppContext,
+    model: &AsrModel,
     cancel: &CancelToken,
 ) -> anyhow::Result<()> {
     let st = state();
@@ -324,7 +326,7 @@ fn process(
     }
     emit_status("transcribing", Some(mode));
 
-    let model_id = st.load_asr()?;
+    let model_id = model.label();
     let language = (s.language != "auto").then(|| s.language.clone());
     let result = st.asr.transcribe(
         &samples,
@@ -332,7 +334,7 @@ fn process(
             language: language.clone(),
             vocabulary: &s.custom_words,
             cancel: Some(cancel),
-            model: None,
+            model: Some(model),
         },
     );
     if cancelled(cancel) {

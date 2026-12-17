@@ -90,26 +90,43 @@ impl History {
                language TEXT,
                duration_ms INTEGER NOT NULL DEFAULT 0,
                words INTEGER NOT NULL DEFAULT 0,
-               model TEXT NOT NULL DEFAULT ''
+               model TEXT NOT NULL DEFAULT '',
+               meeting_id TEXT
              );
              CREATE INDEX IF NOT EXISTS idx_entries_created ON entries(created_at);
              CREATE TABLE IF NOT EXISTS stats (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
              CREATE TABLE IF NOT EXISTS lang_stats (language TEXT PRIMARY KEY, count INTEGER NOT NULL, words INTEGER NOT NULL);
              CREATE TABLE IF NOT EXISTS daily_stats (day TEXT PRIMARY KEY, count INTEGER NOT NULL, words INTEGER NOT NULL);",
         )?;
+        // Bis 0.2.6 hatten Meeting-Kopien im Verlauf keine Verknüpfung.
+        let linked: bool = conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('entries') WHERE name = 'meeting_id')",
+            [], |row| row.get(0),
+        )?;
+        if !linked {
+            conn.execute_batch("ALTER TABLE entries ADD COLUMN meeting_id TEXT;")?;
+        }
         Ok(Self {
             conn: Mutex::new(conn),
         })
     }
 
     pub fn add(&self, e: NewEntry, limit: u32) -> anyhow::Result<Entry> {
+        self.insert(e, limit, None)
+    }
+
+    pub fn add_meeting(&self, id: &str, e: NewEntry, limit: u32) -> anyhow::Result<Entry> {
+        self.insert(e, limit, Some(id))
+    }
+
+    fn insert(&self, e: NewEntry, limit: u32, meeting_id: Option<&str>) -> anyhow::Result<Entry> {
         let now = chrono::Utc::now().timestamp_millis();
         let words = crate::text::word_count(&e.text) as i64;
         let conn = self.conn.lock().unwrap();
         conn.execute(
-            "INSERT INTO entries (created_at, text, raw_text, source, app, language, duration_ms, words, model)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-            params![now, e.text, e.raw_text, e.source, e.app, e.language, e.duration_ms, words, e.model],
+            "INSERT INTO entries (created_at, text, raw_text, source, app, language, duration_ms, words, model, meeting_id)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            params![now, e.text, e.raw_text, e.source, e.app, e.language, e.duration_ms, words, e.model, meeting_id],
         )?;
         let id = conn.last_insert_rowid();
 
@@ -218,6 +235,27 @@ impl History {
         Ok(())
     }
 
+    pub fn delete_meeting(&self, id: &str, created_at: i64, duration_ms: i64, transcript: &str) -> anyhow::Result<()> {
+        // Nie über den (veränderlichen und nicht eindeutigen) Titel löschen. Bei Altbeständen
+        // nur eine eindeutige Kopie mit exakt gleichem Inhalt und gleicher Dauer entfernen.
+        self.conn.lock().unwrap().execute(
+            "DELETE FROM entries WHERE source = 'meeting' AND (
+                meeting_id = ?1 OR (
+                    length(?1) = 19 AND
+                    id = (SELECT min(id) FROM entries WHERE source = 'meeting' AND meeting_id IS NULL
+                          AND created_at >= ?2 AND duration_ms = ?3 AND text = ?4 HAVING count(*) = 1)
+                )
+             )",
+            params![id, created_at, duration_ms, transcript],
+        )?;
+        Ok(())
+    }
+
+    pub fn clear_legacy_meetings(&self) -> anyhow::Result<()> {
+        self.conn.lock().unwrap().execute("DELETE FROM entries WHERE source = 'meeting' AND meeting_id IS NULL", [])?;
+        Ok(())
+    }
+
     pub fn clear(&self) -> anyhow::Result<()> {
         self.conn.lock().unwrap().execute("DELETE FROM entries", [])?;
         Ok(())
@@ -288,4 +326,43 @@ fn row_to_entry(r: &rusqlite::Row) -> rusqlite::Result<Entry> {
         words: r.get(8)?,
         model: r.get(9)?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(text: &str) -> NewEntry {
+        NewEntry {
+            text: text.into(), raw_text: String::new(), source: "meeting", app: "Gleicher Titel".into(),
+            language: None, duration_ms: 42000, model: "local".into(),
+        }
+    }
+
+    #[test]
+    fn loeschen_nutzt_meeting_id_auch_nach_umbenennung() {
+        let h = History::open(Path::new(":memory:")).unwrap();
+        h.add_meeting("first", entry("gleich"), 0).unwrap();
+        let second = h.add_meeting("second", entry("gleich"), 0).unwrap();
+        h.delete_meeting("first", 0, 42000, "neuer Sprecher: gleich").unwrap();
+        let rows = h.query(&Query::default()).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, second.id);
+    }
+
+    #[test]
+    fn alte_kopien_nur_eindeutig_oder_auf_wunsch_loeschen() {
+        let h = History::open(Path::new(":memory:")).unwrap();
+        h.add(entry("alt"), 0).unwrap();
+        h.delete_meeting("2026-12-01_12-00-00", 0, 42000, "alt").unwrap();
+        assert!(h.last().is_none());
+        h.add(entry("doppelt"), 0).unwrap();
+        h.add(entry("doppelt"), 0).unwrap();
+        h.add_meeting("new", entry("doppelt"), 0).unwrap();
+        h.add(NewEntry { source: "dictation", ..entry("doppelt") }, 0).unwrap();
+        h.delete_meeting("2026-12-01_12-00-00", 0, 42000, "doppelt").unwrap();
+        assert_eq!(h.query(&Query::default()).unwrap().len(), 4);
+        h.clear_legacy_meetings().unwrap();
+        assert_eq!(h.query(&Query::default()).unwrap().len(), 2);
+    }
 }

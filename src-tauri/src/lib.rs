@@ -192,6 +192,7 @@ pub fn run() {
             commands::history_query,
             commands::history_delete,
             commands::history_clear,
+            commands::history_clear_legacy_meetings,
             commands::stats,
             commands::reset_stats,
             commands::copy_text,

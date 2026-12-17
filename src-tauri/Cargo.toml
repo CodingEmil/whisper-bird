@@ -1,6 +1,6 @@
 [package]
 name = "whisper-island"
-version = "0.2.6"
+version = "0.2.7"
 description = "Whisper Bird – lokales Diktieren, Verbessern und Transkribieren für Windows und macOS"
 authors = ["Emil"]
 edition = "2021"
@@ -30,6 +30,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "ti
 reqwest = { version = "0.12", features = ["json", "stream", "blocking", "multipart"] }
 futures-util = "0.3"
 sha2 = "0.10"
+ring = "0.17.14"
 hex = "0.4"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 rusqlite = { version = "0.37", features = ["bundled"] }

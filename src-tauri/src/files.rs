@@ -1,6 +1,6 @@
 //! Datei- und Ordner-Transkription im Hintergrund: eine Textdatei pro Aufnahme.
 
-use crate::asr::AsrOptions;
+use crate::asr::{AsrModel, AsrOptions};
 use crate::audio::decode;
 use crate::history::NewEntry;
 use crate::overlay::{self, Phase as OverlayPhase};
@@ -29,7 +29,7 @@ pub struct FileJob {
 #[derive(Default)]
 pub struct FileJobs {
     jobs: Mutex<Vec<FileJob>>,
-    queue: Mutex<VecDeque<u64>>,
+    queue: Mutex<VecDeque<(u64, Arc<AsrModel>)>>,
     next_id: AtomicU64,
     running: AtomicBool,
     current: Mutex<Option<(u64, CancelToken, Arc<AtomicBool>)>>,
@@ -55,7 +55,7 @@ impl FileJobs {
     }
 
     pub fn cancel(&self, id: u64) {
-        self.queue.lock().unwrap().retain(|&q| q != id);
+        self.queue.lock().unwrap().retain(|(q, _)| *q != id);
         if let Some((cur, token, flag)) = &*self.current.lock().unwrap() {
             if *cur == id {
                 token.cancel();
@@ -98,25 +98,32 @@ fn collect_media(path: &Path, out: &mut Vec<PathBuf>, depth: u32) {
 /// Dateien oder Ordner einreihen (Drag & Drop, Dateiauswahl).
 pub fn enqueue(paths: Vec<PathBuf>) {
     let st = state();
+    // Anbieter vor dem Einreihen festlegen, niemals erst nach dem Dekodieren.
+    let model = st.long_asr_model().map(Arc::new);
     let mut files = Vec::new();
     for p in &paths {
         collect_media(p, &mut files, 0);
     }
-    if files.is_empty() {
+    let warning = if files.is_empty() {
         let lang = st.settings().ui_language;
-        overlay::set(
-            OverlayPhase::Warning,
-            Some(if lang == "de" { "Keine Audio- oder Videodateien gefunden".into() } else { "No audio or video files found".into() }),
-            false,
-            None,
-        );
+        Some(if lang == "de" { "Keine Audio- oder Videodateien gefunden".into() } else { "No audio or video files found".into() })
+    } else {
+        model.as_ref().err().map(|e| {
+            crate::show_main_window(Some("models"));
+            e.to_string()
+        })
+    };
+    if let Some(message) = warning {
+        overlay::set(OverlayPhase::Warning, Some(message), false, None);
         std::thread::spawn(|| {
             std::thread::sleep(std::time::Duration::from_millis(2500));
             if overlay::current() == OverlayPhase::Warning {
                 overlay::set(OverlayPhase::Idle, None, false, None);
             }
         });
-        return;
+        if files.is_empty() {
+            return;
+        }
     }
     let jobs = &st.files;
     for f in files {
@@ -125,17 +132,19 @@ pub fn enqueue(paths: Vec<PathBuf>) {
             id,
             path: f.display().to_string(),
             name: f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
-            status: "queued",
+            status: if model.is_ok() { "queued" } else { "error" },
             progress: 0.0,
             output: None,
-            error: None,
+            error: model.as_ref().err().map(ToString::to_string),
             preview: None,
         };
         let _ = st.app.emit("file-job", &job);
         jobs.jobs.lock().unwrap().push(job);
-        jobs.queue.lock().unwrap().push_back(id);
+        if let Ok(model) = &model {
+            jobs.queue.lock().unwrap().push_back((id, model.clone()));
+        }
     }
-    if !jobs.running.swap(true, Ordering::SeqCst) {
+    if model.is_ok() && !jobs.running.swap(true, Ordering::SeqCst) {
         std::thread::Builder::new()
             .name("file-jobs".into())
             .spawn(worker)
@@ -147,7 +156,7 @@ fn worker() {
     let st = state();
     loop {
         let next = st.files.queue.lock().unwrap().pop_front();
-        let Some(id) = next else { break };
+        let Some((id, model)) = next else { break };
         let path = match st.files.jobs.lock().unwrap().iter().find(|j| j.id == id) {
             Some(j) => PathBuf::from(&j.path),
             None => continue,
@@ -155,7 +164,7 @@ fn worker() {
         let token = CancelToken::new();
         let flag = Arc::new(AtomicBool::new(false));
         *st.files.current.lock().unwrap() = Some((id, token.clone(), flag.clone()));
-        let result = transcribe_one(id, &path, &token, &flag);
+        let result = transcribe_one(id, &path, &model, &token, &flag);
         *st.files.current.lock().unwrap() = None;
         match result {
             Ok((output, preview)) => st.files.update(id, |j| {
@@ -196,7 +205,7 @@ fn show_progress(name: &str, progress: f32) {
     }
 }
 
-fn transcribe_one(id: u64, path: &Path, token: &CancelToken, flag: &AtomicBool) -> anyhow::Result<(PathBuf, String)> {
+fn transcribe_one(id: u64, path: &Path, model: &AsrModel, token: &CancelToken, flag: &AtomicBool) -> anyhow::Result<(PathBuf, String)> {
     let st = state();
     let s = st.settings();
     let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
@@ -213,7 +222,6 @@ fn transcribe_one(id: u64, path: &Path, token: &CancelToken, flag: &AtomicBool) 
     let duration_ms = pcm.len() as i64 / 16;
 
     st.files.update(id, |j| j.status = "transcribing");
-    let model = st.long_asr_model()?;
     st.load_vad()?;
     let language = (s.language != "auto").then(|| s.language.clone());
     let mut last = 0.0f32;
@@ -223,7 +231,7 @@ fn transcribe_one(id: u64, path: &Path, token: &CancelToken, flag: &AtomicBool) 
             language,
             vocabulary: &s.custom_words,
             cancel: Some(token),
-            model: Some(&model),
+            model: Some(model),
         },
         &mut |p| {
             if p - last >= 0.01 {

@@ -21,7 +21,8 @@ test("Meetings und Diktat bekommen je ein eigenes Modell", async ({ page }) => {
         if (command === "plugin:event|listen") return ++nextId;
         if (command === "get_settings") return settings;
         if (command === "app_info") return { devices: [] };
-        if (command === "list_models") return models;
+        if (command === "list_models") return structuredClone(models);
+        if (command === "delete_model") models.find((m) => m.id === args.id)!.installed = false;
         if (command === "set_settings") {
           w.patch = args.patch;
           settings = { ...settings, ...args.patch };
@@ -40,6 +41,12 @@ test("Meetings und Diktat bekommen je ein eigenes Modell", async ({ page }) => {
   await meeting.selectOption("exact");
   await expect.poll(() => page.evaluate(() => (window as any).patch)).toEqual({ meeting_asr_model: "exact" });
   await expect(page.getByRole("combobox", { name: "Diktat" })).toHaveValue("fast");
+  await page.getByRole("button", { name: "Löschen" }).nth(1).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Löschen" }).click();
+  await expect(meeting.locator("option:checked")).toHaveText("Modell nicht verfügbar");
+  await expect(meeting).toHaveValue("exact");
+  await meeting.selectOption("");
+  await expect(meeting).toHaveValue("");
 });
 
 test("Remote-Spracherkennung wird gespeichert, eingeklappt und ist wählbar", async ({ page }) => {

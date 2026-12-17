@@ -81,11 +81,11 @@ Unter [**Releases**](https://github.com/CodingEmil/whisper-bird/releases/latest)
 für Windows einen Installer (NSIS) und eine portable Zip, für den Mac ein `.dmg`.
 
 > [!NOTE]
-> Die Builds sind nicht signiert, beim ersten Start erscheint deshalb ein SmartScreen-Hinweis.
+> Ohne Authenticode-Zertifikat kann Windows beim ersten Start einen SmartScreen-Hinweis anzeigen.
 > Whisper Bird braucht einen Vulkan-fähigen Grafiktreiber (`vulkan-1.dll`). Aktuelle Treiber
 > von AMD, NVIDIA und Intel bringen ihn mit.
 
-Unter Windows sucht, lädt und installiert die App Updates selbst. Auf dem Mac meldet sie eine
+Unter Windows sucht, lädt und installiert die App Updates selbst. Ab 0.2.7 akzeptiert der Updater nur noch Ed25519-signierte Windows-Pakete und prüft die Datei direkt vor der Installation erneut. Ältere Versionen können diese Signatur beim Wechsel auf 0.2.7 noch nicht prüfen. Auf dem Mac meldet sie eine
 neue Version, das Update machst du [von Hand](docs/macos.md#auf-eine-neue-version-updaten).
 
 ### macOS (Vorschau)
@@ -209,6 +209,8 @@ vorab). Das Release entsteht erst, wenn beide Builds grün sind.
 |---|---|
 | **Manuell** | `gh workflow run build.yml` (oder Actions → Build → *Run workflow*). Die Dateien hängen danach als Artifact am Lauf (`gh run download`). |
 | **Release** | `git tag v0.2.0 && git push origin v0.2.0` baut mit dieser Versionsnummer und legt ein GitHub Release mit allen Dateien an. |
+
+Der Release-Job nutzt das GitHub-Environment `update-signing` (nur `main` und Versionstags). Sein Secret `WHISPER_BIRD_UPDATE_KEY` enthält den privaten Ed25519-Schlüssel im PKCS#8-PEM-Format. Nur der öffentliche Schlüssel liegt in `src-tauri/update-public-key.hex`. Die beiden Signaturkommentare am Ende der Release-Notizen nicht entfernen. Sie binden jeweils Tag, Plattform, Dateinamen, Länge und SHA-256. Den Schlüssel nicht einfach austauschen: Vor einer Rotation muss ein noch mit dem alten Schlüssel signiertes Übergangsrelease den neuen öffentlichen Schlüssel ausliefern.
 
 <br>
 

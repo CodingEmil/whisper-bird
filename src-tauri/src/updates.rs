@@ -8,6 +8,8 @@ use anyhow::Context;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
+use std::fs::File;
+use std::io::Seek;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
@@ -17,6 +19,7 @@ use tauri::Emitter;
 const RELEASES_API: &str = "https://api.github.com/repos/CodingEmil/whisper-bird/releases?per_page=30";
 pub const RELEASES_PAGE: &str = "https://github.com/CodingEmil/whisper-bird/releases";
 pub const DOWNLOAD_ID: &str = "app-update";
+const UPDATE_KEY: &str = include_str!("../update-public-key.hex");
 /// Die App läuft meist tagelang im Tray; deshalb wird nicht nur beim Start gesucht.
 const INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 /// Neue Exe der portablen Version, die beim Beenden gestartet wird.
@@ -54,12 +57,13 @@ enum Mode {
     Portable,
 }
 
-#[derive(Clone)]
+/// Nur nach erfolgreicher Prüfung der Release-Signatur erzeugen.
+#[derive(Clone, PartialEq, Eq)]
 struct Package {
     url: String,
     name: String,
     size: u64,
-    sha256: Option<String>,
+    sha256: String,
 }
 
 pub struct Updates {
@@ -164,18 +168,32 @@ fn release_notes(body: &str) -> Vec<String> {
         .collect()
 }
 
-fn pick_package(release: &Release, mode: Mode) -> Option<Package> {
-    let suffix = match mode {
-        Mode::Installer => "-setup.exe",
-        Mode::Portable => "-portable.zip",
+/// Gegenstück zu scripts/sign-updates.mjs. Ein GitHub-Digest allein beweist
+/// nicht, dass der Herausgeber diese Version für diese Plattform freigegeben hat.
+fn pick_package(release: &Release, mode: Mode, public_key: &str) -> Option<Package> {
+    let version = release.version()?;
+    let tag = format!("v{version}");
+    if release.tag_name != tag {
+        return None;
+    }
+    let name = match mode {
+        Mode::Installer => format!("Whisper.Bird_{version}_x64-setup.exe"),
+        Mode::Portable => format!("Whisper-Bird_{version}_x64-portable.zip"),
     };
-    let a = release.assets.iter().find(|a| a.name.ends_with(suffix))?;
-    Some(Package {
-        url: a.browser_download_url.clone(),
-        name: a.name.clone(),
-        size: a.size,
-        sha256: a.digest.as_deref().and_then(|d| d.strip_prefix("sha256:")).map(str::to_string),
-    })
+    let a = release.assets.iter().find(|a| a.name == name)?;
+    let url = format!("{RELEASES_PAGE}/download/{tag}/{name}");
+    let hash = a.digest.as_deref()?.strip_prefix("sha256:")?;
+    if a.browser_download_url != url || a.size == 0 || hash.len() != 64 || !hash.bytes().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let message = format!("whisper-bird/windows-x64/v1\n{tag}\n{name}\n{}\n{hash}", a.size);
+    let key = ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, hex::decode(public_key.trim()).ok()?);
+    let signed = release.body.as_deref()?.lines().filter_map(|line| {
+        let signature = line.trim().strip_prefix("<!-- whisper-bird-ed25519-v1:")?.strip_suffix(" -->")?;
+        if signature.len() != 128 { return None; }
+        hex::decode(signature).ok()
+    }).any(|sig| key.verify(message.as_bytes(), &sig).is_ok());
+    signed.then(|| Package { url, name, size: a.size, sha256: hash.to_owned() })
 }
 
 fn dir() -> PathBuf {
@@ -199,12 +217,20 @@ fn prune(keep: Option<&str>) {
     }
 }
 
-/// Ob das Paket schon vollständig daliegt, etwa von einem früheren Start.
-fn complete(path: &Path, pkg: &Package) -> bool {
-    match &pkg.sha256 {
-        Some(sha) => downloads::sha256_file(path).is_ok_and(|h| h.eq_ignore_ascii_case(sha)),
-        None => std::fs::metadata(path).is_ok_and(|m| m.len() == pkg.size),
+/// Bis zum Start des Installers weder Schreiben noch Austausch unter Windows erlauben.
+fn verified_file(path: &Path, pkg: &Package) -> anyhow::Result<File> {
+    let mut options = File::options();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.share_mode(1); // FILE_SHARE_READ
     }
+    let mut file = options.open(path)?;
+    anyhow::ensure!(file.metadata()?.len() == pkg.size, "Falsche Update-Größe");
+    anyhow::ensure!(downloads::sha256_reader(&mut file)? == pkg.sha256, "Update-Prüfsumme ungültig");
+    file.rewind()?;
+    Ok(file)
 }
 
 async fn fetch(current: &Version) -> anyhow::Result<Vec<Release>> {
@@ -229,7 +255,7 @@ pub async fn check() {
     let up = &state().updates;
     {
         let mut s = up.status.lock().unwrap();
-        if s.checking {
+        if s.checking || s.installing || state().downloads.is_active(DOWNLOAD_ID) {
             return;
         }
         s.checking = true;
@@ -251,18 +277,19 @@ pub async fn check() {
                 if let Some((v, _)) = &found {
                     log::info!("Update verfügbar: {v}");
                 }
-                let package = found.as_ref().zip(up.mode).and_then(|((_, r), mode)| pick_package(r, mode));
+                let package = found.as_ref().zip(up.mode).and_then(|((_, r), mode)| pick_package(r, mode, UPDATE_KEY));
+                let rejected = found.is_some() && up.mode.is_some() && package.is_none();
                 let mut current = up.package.lock().unwrap();
                 // Ein noch neueres Release ersetzt ein schon geladenes.
-                if current.as_ref().map(|p| &p.name) != package.as_ref().map(|p| &p.name) {
+                if *current != package {
                     s.ready = false;
                 }
                 *current = package.clone();
                 s.installable = package.is_some();
-                s.latest = found.as_ref().map(|(v, _)| v.to_string());
-                s.url = found.map(|(_, r)| r.html_url);
+                s.latest = found.as_ref().filter(|_| !rejected).map(|(v, _)| v.to_string());
+                s.url = found.filter(|_| !rejected).map(|(_, r)| r.html_url);
                 s.checked_at = Some(chrono::Utc::now().timestamp_millis());
-                s.error = None;
+                s.error = rejected.then(|| "Kein gültig signiertes Update-Paket gefunden".to_string());
                 Some(package)
             }
             Err(e) => {
@@ -342,7 +369,7 @@ fn prefetch(pkg: Package) {
         return;
     }
     let dest = dir().join(&pkg.name);
-    if complete(&dest, &pkg) {
+    if verified_file(&dest, &pkg).is_ok() {
         finished(&st.app, true);
         return;
     }
@@ -351,7 +378,7 @@ fn prefetch(pkg: Package) {
         url: pkg.url,
         dest,
         size: pkg.size,
-        sha256: pkg.sha256,
+        sha256: Some(pkg.sha256),
     };
     st.downloads.start_with(st.app.clone(), req, finished);
 }
@@ -379,16 +406,14 @@ pub fn install() -> anyhow::Result<()> {
     if st.dictation.is_busy() || st.meeting.is_active() {
         anyhow::bail!(crate::i18n::t(&st.settings().ui_language, "update_busy"));
     }
-    let pkg = st.updates.package.lock().unwrap().clone().context("Kein installierbares Update gefunden")?;
-    let (already, ready) = {
+    let (pkg, ready) = {
         let mut s = st.updates.status.lock().unwrap();
-        let already = s.installing;
+        if s.installing { return Ok(()); }
+        anyhow::ensure!(!s.checking, "Update-Suche läuft noch");
+        let pkg = st.updates.package.lock().unwrap().clone().context("Kein installierbares Update gefunden")?;
         s.installing = true;
-        (already, s.ready)
+        (pkg, s.ready)
     };
-    if already {
-        return Ok(());
-    }
     st.updates.changed();
     if ready {
         apply();
@@ -415,7 +440,10 @@ fn apply() {
             }
             Err(e) => {
                 log::error!("Update fehlgeschlagen: {e:#}");
-                st.updates.update(|s| s.installing = false);
+                st.updates.update(|s| {
+                    s.installing = false;
+                    s.ready = false;
+                });
                 // Die Oberfläche zeigt den Fehler wie einen gescheiterten Download.
                 let _ = st.app.emit(
                     "download-progress",
@@ -436,6 +464,8 @@ fn launch() -> anyhow::Result<()> {
     let up = &state().updates;
     let pkg = up.package.lock().unwrap().clone().context("Kein Update geladen")?;
     let path = dir().join(&pkg.name);
+    // Auch vorab geladene Pakete unmittelbar vor der Verwendung erneut prüfen.
+    let file = verified_file(&path, &pkg)?;
     match up.mode {
         Some(Mode::Installer) => {
             // /P: nur der Fortschritt, keine Seiten (der Autostart bleibt, wie er ist);
@@ -447,7 +477,7 @@ fn launch() -> anyhow::Result<()> {
         }
         Some(Mode::Portable) => {
             let exe = std::env::current_exe()?;
-            let old = replace_files(&path, &exe).context("Update konnte nicht entpackt werden")?;
+            let old = replace_files(file, &exe).context("Update konnte nicht entpackt werden")?;
             let list: Vec<String> = old.iter().map(|p| p.display().to_string()).collect();
             let _ = std::fs::write(leftovers_file(), list.join("\n"));
             *REPLACEMENT.lock().unwrap() = Some(exe);
@@ -466,9 +496,9 @@ fn suffixed(path: &Path, suffix: &str) -> PathBuf {
 /// Ersetzt die Dateien neben `exe` durch die aus dem Zip; die Exe darf umbenannt worden sein.
 /// Windows erlaubt, eine laufende Exe umzubenennen: Die alten Dateien bleiben als *.old
 /// liegen (Rückgabe), bis die neue Version startet und sie löscht.
-fn replace_files(zip_path: &Path, exe: &Path) -> anyhow::Result<Vec<PathBuf>> {
+fn replace_files(file: File, exe: &Path) -> anyhow::Result<Vec<PathBuf>> {
     let dir = exe.parent().context("Programmordner unbekannt")?;
-    let mut archive = zip::ZipArchive::new(std::fs::File::open(zip_path)?)?;
+    let mut archive = zip::ZipArchive::new(file)?;
 
     // Erst alles als *.new entpacken; geht dabei etwas schief, bleibt die alte Version unberührt.
     let mut staged: Vec<(PathBuf, PathBuf)> = Vec::new();
@@ -610,22 +640,40 @@ mod tests {
     }
 
     #[test]
-    fn paket_passt_zur_art_der_installation() {
-        let mut r = release("v0.2.0", false);
-        let asset = |name: &str, digest: Option<&str>| Asset {
-            name: name.into(),
-            browser_download_url: name.into(),
-            size: 1,
-            digest: digest.map(str::to_string),
-        };
-        r.assets = vec![
-            asset("Whisper-Bird_0.2.0_x64-portable.zip", None),
-            asset("Whisper.Bird_0.2.0_x64-setup.exe", Some("sha256:abc")),
-        ];
-        let setup = pick_package(&r, Mode::Installer).unwrap();
-        assert_eq!(setup.url, "Whisper.Bird_0.2.0_x64-setup.exe");
-        assert_eq!(setup.sha256.as_deref(), Some("abc"));
-        assert_eq!(pick_package(&r, Mode::Portable).unwrap().url, "Whisper-Bird_0.2.0_x64-portable.zip");
+    fn nur_signierte_pakete_der_richtigen_version_und_art() {
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+        let signer = Ed25519KeyPair::from_seed_unchecked(&[42; 32]).unwrap();
+        let key = hex::encode(signer.public_key().as_ref());
+        let mut r = release("v0.2.7", false);
+        let dir = temp_dir("signature");
+        let path = dir.join("package");
+        std::fs::write(&path, b"abc").unwrap();
+        let hash = downloads::sha256_file(&path).unwrap();
+        for (mode, name) in [(Mode::Installer, "Whisper.Bird_0.2.7_x64-setup.exe"), (Mode::Portable, "Whisper-Bird_0.2.7_x64-portable.zip")] {
+            r.assets = vec![Asset {
+                name: name.into(), browser_download_url: format!("{RELEASES_PAGE}/download/v0.2.7/{name}"),
+                size: 3, digest: Some(format!("sha256:{hash}")),
+            }];
+            assert!(pick_package(&r, mode, &key).is_none());
+            let msg = format!("whisper-bird/windows-x64/v1\nv0.2.7\n{name}\n3\n{hash}");
+            let sig = hex::encode(signer.sign(msg.as_bytes()).as_ref());
+            r.body = Some(format!("## Neu\n---\n<!-- whisper-bird-ed25519-v1:{sig} -->"));
+            let pkg = pick_package(&r, mode, &key).unwrap();
+            assert!(pick_package(&r, mode, UPDATE_KEY).is_none());
+            verified_file(&path, &pkg).unwrap();
+            std::fs::write(&path, b"xyz").unwrap();
+            assert!(verified_file(&path, &pkg).is_err());
+            std::fs::write(&path, b"abc").unwrap();
+            r.tag_name = "v0.2.8".into();
+            assert!(pick_package(&r, mode, &key).is_none());
+            r.tag_name = "v0.2.7".into();
+            r.assets[0].size = 4;
+            assert!(pick_package(&r, mode, &key).is_none());
+            r.assets[0].size = 3;
+            r.assets[0].digest = None;
+            assert!(pick_package(&r, mode, &key).is_none());
+        }
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     fn temp_dir(name: &str) -> PathBuf {
@@ -658,7 +706,7 @@ mod tests {
         let zip = dir.join("update.zip");
         write_zip(&zip, &[("Whisper Bird.exe", "neu"), ("runtime.dll", "neu"), ("NOTICES.txt", "neu")]);
 
-        let old = replace_files(&zip, &exe).unwrap();
+        let old = replace_files(File::open(&zip).unwrap(), &exe).unwrap();
         assert_eq!(read(exe.clone()), "neu");
         assert_eq!(read(app.join("runtime.dll")), "neu");
         assert_eq!(read(app.join("NOTICES.txt")), "neu");
@@ -678,7 +726,7 @@ mod tests {
         let zip = dir.join("update.zip");
         write_zip(&zip, &[("runtime.dll", "neu")]);
 
-        assert!(replace_files(&zip, &exe).is_err());
+        assert!(replace_files(File::open(&zip).unwrap(), &exe).is_err());
         assert_eq!(read(exe), "alt");
         assert_eq!(std::fs::read_dir(&app).unwrap().count(), 1);
         let _ = std::fs::remove_dir_all(dir);

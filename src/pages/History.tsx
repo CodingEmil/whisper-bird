@@ -194,6 +194,22 @@ export default function History() {
             onChange={(v) => update({ history_limit: Number(v) })}
           />
         </Row>
+        {source === "meeting" && (
+          <Row label={t("hist.legacy")} hint={t("hist.legacy_hint")}>
+            <button
+              type="button"
+              className="btn danger"
+              onClick={async () => {
+                if (await confirm({ title: t("hist.legacy"), body: t("hist.legacy_hint"), action: t("common.delete") })) {
+                  await api.historyClearLegacyMeetings();
+                  await load();
+                }
+              }}
+            >
+              {t("common.delete")}
+            </button>
+          </Row>
+        )}
         <Row label={t("hist.clear")}>
           <button
             type="button"

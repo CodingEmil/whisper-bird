@@ -114,12 +114,15 @@ impl AppState {
 
     /// Gewähltes Spracherkennungsmodell – oder ein anderes installiertes als Ersatz.
     pub fn usable_asr_model(&self) -> Option<AsrModel> {
-        let s = self.settings();
-        self.asr_model(&s, &s.asr_model).or_else(|| {
+        self.dictation_model(&self.settings())
+    }
+
+    fn dictation_model(&self, s: &Settings) -> Option<AsrModel> {
+        self.asr_model(s, &s.asr_model).or_else(|| {
             catalog::MODELS
                 .iter()
                 .filter(|m| m.kind == ModelKind::Asr)
-                .find_map(|m| self.asr_model(&s, m.id))
+                .find_map(|m| self.asr_model(s, m.id))
         })
     }
 
@@ -132,12 +135,13 @@ impl AppState {
         Ok(m.label())
     }
 
-    /// Modell für Meetings und Dateien: das eigens gewählte, sonst wie beim Diktat.
     pub fn long_asr_model(&self) -> anyhow::Result<AsrModel> {
         let s = self.settings();
-        self.asr_model(&s, &s.meeting_asr_model)
-            .or_else(|| self.usable_asr_model())
-            .ok_or_else(|| anyhow::anyhow!(crate::i18n::t(&s.ui_language, "no_model")))
+        select_long_model(&s.meeting_asr_model, || self.dictation_model(&s), |id| self.asr_model(&s, id))
+            .ok_or_else(|| {
+                let key = if s.meeting_asr_model.is_empty() { "no_model" } else { "meeting_model_missing" };
+                anyhow::anyhow!(crate::i18n::t(&s.ui_language, key))
+            })
     }
 
     /// Nach Meeting oder Datei: Das Diktatmodell zurückholen, damit das nächste Diktat schnell startet.
@@ -156,5 +160,28 @@ impl AppState {
             .filter(|p| p.exists())
             .ok_or_else(|| anyhow::anyhow!("VAD-Modell fehlt"))?;
         self.asr.ensure_vad(&path)
+    }
+}
+
+/// Nur die ausdrückliche Auswahl „Wie beim Diktat“ darf dessen (ggf. externen) Dienst nutzen.
+fn select_long_model<T>(id: &str, dictation: impl FnOnce() -> Option<T>, selected: impl FnOnce(&str) -> Option<T>) -> Option<T> {
+    if id.is_empty() { dictation() } else { selected(id) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::select_long_model;
+
+    #[test]
+    fn fehlendes_meeting_modell_wechselt_nicht_zu_remote() {
+        let select = |id| select_long_model(id, || Some("remote"), |id| match id {
+            "remote" => Some("remote"),
+            "local" => Some("local"),
+            _ => None,
+        });
+        assert_eq!(select("deleted"), None);
+        assert_eq!(select("local"), Some("local"));
+        assert_eq!(select("remote"), Some("remote"));
+        assert_eq!(select(""), Some("remote"));
     }
 }

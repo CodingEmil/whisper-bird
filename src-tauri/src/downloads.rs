@@ -202,8 +202,10 @@ async fn run(app: &AppHandle, req: &DownloadRequest, cancel: &AtomicBool) -> any
 }
 
 pub fn sha256_file(path: &Path) -> anyhow::Result<String> {
-    use std::io::Read;
-    let mut file = std::fs::File::open(path)?;
+    sha256_reader(std::fs::File::open(path)?)
+}
+
+pub fn sha256_reader(mut file: impl std::io::Read) -> anyhow::Result<String> {
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 1 << 20];
     loop {
