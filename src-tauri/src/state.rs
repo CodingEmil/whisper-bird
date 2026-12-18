@@ -72,18 +72,19 @@ impl AppState {
         self.settings.read().unwrap().clone()
     }
 
-    /// Ändert Einstellungen, speichert sie und informiert alle Fenster.
-    pub fn update_settings(&self, f: impl FnOnce(&mut Settings)) -> Settings {
-        let snapshot = {
-            let mut s = self.settings.write().unwrap();
-            f(&mut s);
-            s.clone()
-        };
-        if let Err(e) = settings::save(&self.dirs.data.join("settings.json"), &snapshot) {
+    /// Änderung und Speichern bilden eine Einheit. Erst danach Fenster und Dienste informieren.
+    pub fn try_update_settings(&self, change: impl FnOnce(&mut Settings) -> anyhow::Result<()>) -> anyhow::Result<(Settings, Settings)> {
+        let mut current = self.settings.write().unwrap();
+        let previous = settings::commit(&self.dirs.data.join("settings.json"), &mut current, change)?;
+        let _ = self.app.emit("settings-changed", &*current);
+        Ok((previous, current.clone()))
+    }
+
+    pub fn update_settings(&self, f: impl FnOnce(&mut Settings)) {
+        if let Err(e) = self.try_update_settings(|s| { f(s); Ok(()) }) {
             log::error!("Einstellungen konnten nicht gespeichert werden: {e:#}");
+            let _ = self.app.emit("settings-error", e.to_string());
         }
-        let _ = self.app.emit("settings-changed", &snapshot);
-        snapshot
     }
 
     pub fn model_file(&self, id: &str) -> Option<PathBuf> {

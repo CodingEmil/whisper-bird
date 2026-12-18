@@ -37,16 +37,14 @@ pub struct SettingsResult {
 #[tauri::command]
 pub fn set_settings(app: AppHandle, patch: serde_json::Value) -> CmdResult<SettingsResult> {
     let st = state();
-    let old = st.settings();
-    let mut value = serde_json::to_value(&old).map_err(err)?;
-    if let (Some(target), Some(patch)) = (value.as_object_mut(), patch.as_object()) {
-        for (k, v) in patch {
-            target.insert(k.clone(), v.clone());
+    let (old, new) = st.try_update_settings(|s| {
+        let mut value = serde_json::to_value(&*s)?;
+        if let (Some(target), Some(patch)) = (value.as_object_mut(), patch.as_object()) {
+            target.extend(patch.clone());
         }
-    }
-    let new: Settings = serde_json::from_value(value).map_err(err)?;
-    let new2 = new.clone();
-    let settings = st.update_settings(move |s| *s = new2);
+        *s = serde_json::from_value(value)?;
+        Ok(())
+    }).map_err(err)?;
 
     let mut shortcut_errors = Vec::new();
     if old.shortcut_dictate != new.shortcut_dictate
@@ -95,7 +93,7 @@ pub fn set_settings(app: AppHandle, patch: serde_json::Value) -> CmdResult<Setti
     }
     crate::tray::rebuild();
     Ok(SettingsResult {
-        settings,
+        settings: new,
         shortcut_errors,
     })
 }
@@ -382,7 +380,7 @@ pub fn reset_stats() -> CmdResult<()> {
 
 #[tauri::command]
 pub fn copy_text(text: String) -> CmdResult<()> {
-    crate::platform::clipboard::set_text(&text, false).map_err(err)
+    crate::platform::clipboard::set_text(&text, false).map(|_| ()).map_err(err)
 }
 
 /// Schickt eine Sekunde Stille an die Remote-Spracherkennung, mit den Werten aus dem Formular.
@@ -544,15 +542,10 @@ pub fn meeting_delete(id: String) -> CmdResult<()> {
 
 #[tauri::command]
 pub fn meeting_update(id: String, title: Option<String>, speakers: Option<Vec<String>>) -> CmdResult<Meeting> {
-    let mut m = crate::meeting::load(&id).map_err(err)?;
-    if let Some(t) = title {
-        m.title = t;
-    }
-    if let Some(sp) = speakers {
-        m.speakers = sp;
-    }
-    crate::meeting::save(&m).map_err(err)?;
-    Ok(m)
+    crate::meeting::edit(&id, |m| {
+        if let Some(t) = title { m.title = t; }
+        if let Some(sp) = speakers { m.speakers = sp; }
+    }).map_err(err)
 }
 
 #[tauri::command]
@@ -574,8 +567,9 @@ pub fn save_text_file(path: String, content: String) -> CmdResult<()> {
 // ---------- System ----------
 
 #[tauri::command]
-pub fn finish_onboarding() {
-    state().update_settings(|s| s.onboarding_done = true);
+pub fn finish_onboarding() -> CmdResult<()> {
+    state().try_update_settings(|s| { s.onboarding_done = true; Ok(()) }).map_err(err)?;
+    Ok(())
 }
 
 #[tauri::command]

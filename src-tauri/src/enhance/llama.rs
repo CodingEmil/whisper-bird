@@ -60,7 +60,7 @@ struct Running {
     port: u16,
     model: PathBuf,
     #[cfg(windows)]
-    _job: job::Job,
+    _job: crate::process::Job,
 }
 
 pub struct LlamaServer {
@@ -224,7 +224,18 @@ impl LlamaServer {
         let child = cmd.spawn()?;
         log::info!("llama-server gestartet (Port {port}, Modell {})", model.display());
         #[cfg(windows)]
-        let job = job::Job::kill_on_close(&child)?;
+        let job = {
+            use std::os::windows::io::AsRawHandle;
+            match crate::process::Job::attach(child.as_raw_handle()) {
+                Ok(job) => job,
+                Err(e) => {
+                    let mut child = child;
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(e);
+                }
+            }
+        };
         // Ohne Job-Objekte: PID merken, um nach einem Absturz aufzuräumen.
         #[cfg(unix)]
         orphan::remember(&self.bin_dir, child.id());
@@ -267,47 +278,6 @@ impl Drop for LlamaServer {
 fn free_port() -> anyhow::Result<u16> {
     let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
     Ok(listener.local_addr()?.port())
-}
-
-#[cfg(windows)]
-mod job {
-    //! Job-Objekt: Stirbt Whisper Bird, beendet Windows auch den llama-server.
-    use std::os::windows::io::AsRawHandle;
-    use windows::Win32::Foundation::{CloseHandle, HANDLE};
-    use windows::Win32::System::JobObjects::{
-        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
-        SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-    };
-
-    pub struct Job(HANDLE);
-    unsafe impl Send for Job {}
-
-    impl Job {
-        pub fn kill_on_close(child: &std::process::Child) -> anyhow::Result<Self> {
-            unsafe {
-                let handle = CreateJobObjectW(None, None)?;
-                let mut info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
-                info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-                SetInformationJobObject(
-                    handle,
-                    JobObjectExtendedLimitInformation,
-                    &info as *const _ as *const _,
-                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
-                )?;
-                AssignProcessToJobObject(handle, HANDLE(child.as_raw_handle() as *mut _))?;
-                Ok(Self(handle))
-            }
-        }
-    }
-
-    impl Drop for Job {
-        fn drop(&mut self) {
-            unsafe {
-                let _ = CloseHandle(self.0);
-            }
-        }
-    }
 }
 
 #[cfg(unix)]

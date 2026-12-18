@@ -25,14 +25,20 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     if (step === "download" && (model?.installed || p?.state === "done")) setStep("try");
   }, [step, model?.installed, p?.state]);
 
+  const [saveError, setSaveError] = useState<string | null>(null);
   const finish = async () => {
-    await api.finishOnboarding();
-    onDone();
+    try {
+      await api.finishOnboarding();
+      onDone();
+    } catch (e) {
+      setSaveError(String(e));
+    }
   };
 
   return (
     <div className="onboarding">
       <div className="onboarding-card">
+        {saveError && <div role="alert" className="notice danger">{saveError}</div>}
         <div className="onboarding-top">
           <div className="brand">
             <Bird size={56} />
@@ -99,7 +105,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                 type="button"
                 className="btn primary large"
                 onClick={async () => {
-                  await update({ asr_model: choice });
+                  if (!(await update({ asr_model: choice }))) return;
                   if (model?.installed) setStep("try");
                   else {
                     await api.downloadModel(choice);

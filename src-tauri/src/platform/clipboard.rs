@@ -12,15 +12,6 @@ pub struct Snapshot {
     pub(in crate::platform) items: Vec<Vec<(String, Vec<u8>)>>,
 }
 
-impl Snapshot {
-    pub fn is_empty(&self) -> bool {
-        #[cfg(not(target_os = "macos"))]
-        return self.formats.is_empty();
-        #[cfg(target_os = "macos")]
-        return self.items.is_empty();
-    }
-}
-
 #[cfg(windows)]
 mod imp {
     use super::Snapshot;
@@ -108,8 +99,9 @@ mod imp {
         snap
     }
 
-    pub fn restore(snap: &Snapshot) {
+    pub fn restore(snap: &Snapshot, expected: u32) {
         let Ok(_guard) = open() else { return };
+        if sequence() != expected { return; }
         unsafe {
             let _ = EmptyClipboard();
             for (f, data) in &snap.formats {
@@ -121,7 +113,7 @@ mod imp {
     }
 
     /// Setzt Text. `transient`: von Zwischenablage-Verlauf (Win+V) und Cloud ausnehmen.
-    pub fn set_text(text: &str, transient: bool) -> anyhow::Result<()> {
+    pub fn set_text(text: &str, transient: bool) -> anyhow::Result<u32> {
         let _guard = open()?;
         unsafe {
             EmptyClipboard()?;
@@ -145,7 +137,8 @@ mod imp {
                 }
             }
         }
-        Ok(())
+        // Noch unter OpenClipboard lesen, bevor ein anderer Schreiber übernehmen kann.
+        Ok(sequence())
     }
 
     pub fn get_text() -> Option<String> {
@@ -162,30 +155,23 @@ mod imp {
         }
     }
 
-    pub fn clear() {
-        if let Ok(_guard) = open() {
-            unsafe {
-                let _ = EmptyClipboard();
-            }
-        }
-    }
 }
 
 #[cfg(windows)]
-pub use imp::{clear, get_text, restore, sequence, set_text, snapshot};
+pub use imp::{get_text, restore, sequence, set_text, snapshot};
 
 #[cfg(target_os = "macos")]
-pub use super::macos::clipboard::{clear, get_text, restore, sequence, set_text, snapshot};
+pub use super::macos::clipboard::{get_text, restore, sequence, set_text, snapshot};
 
 #[cfg(not(any(windows, target_os = "macos")))]
 pub fn snapshot() -> Snapshot {
     Snapshot::default()
 }
 #[cfg(not(any(windows, target_os = "macos")))]
-pub fn restore(_: &Snapshot) {}
+pub fn restore(_: &Snapshot, _: u32) {}
 #[cfg(not(any(windows, target_os = "macos")))]
-pub fn set_text(_: &str, _: bool) -> anyhow::Result<()> {
-    Ok(())
+pub fn set_text(_: &str, _: bool) -> anyhow::Result<u32> {
+    Ok(0)
 }
 #[cfg(not(any(windows, target_os = "macos")))]
 pub fn get_text() -> Option<String> {
@@ -195,5 +181,3 @@ pub fn get_text() -> Option<String> {
 pub fn sequence() -> u32 {
     0
 }
-#[cfg(not(any(windows, target_os = "macos")))]
-pub fn clear() {}

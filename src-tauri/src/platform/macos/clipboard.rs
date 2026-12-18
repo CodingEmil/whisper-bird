@@ -38,10 +38,9 @@ pub fn snapshot() -> Snapshot {
     })
 }
 
-pub fn restore(snap: &Snapshot) {
+pub fn restore(snap: &Snapshot, expected: u32) {
     autoreleasepool(|_| {
         let pb = board();
-        pb.clearContents();
         let items: Vec<_> = snap
             .items
             .iter()
@@ -53,6 +52,8 @@ pub fn restore(snap: &Snapshot) {
                 ProtocolObject::<dyn NSPasteboardWriting>::from_retained(item)
             })
             .collect();
+        if pb.changeCount() as u32 != expected { return; }
+        pb.clearContents();
         if !items.is_empty() {
             pb.writeObjects(&NSArray::from_retained_slice(&items));
         }
@@ -60,10 +61,9 @@ pub fn restore(snap: &Snapshot) {
 }
 
 /// Setzt Text. `transient`: von Zwischenablage-Managern nicht mitschneiden lassen.
-pub fn set_text(text: &str, transient: bool) -> anyhow::Result<()> {
+pub fn set_text(text: &str, transient: bool) -> anyhow::Result<u32> {
     autoreleasepool(|_| {
         let pb = board();
-        pb.clearContents();
         let item = NSPasteboardItem::new();
         let kind = unsafe { NSPasteboardTypeString };
         if !item.setString_forType(&NSString::from_str(text), kind) {
@@ -75,10 +75,11 @@ pub fn set_text(text: &str, transient: bool) -> anyhow::Result<()> {
             }
         }
         let items = [ProtocolObject::<dyn NSPasteboardWriting>::from_retained(item)];
+        pb.clearContents();
         if !pb.writeObjects(&NSArray::from_retained_slice(&items)) {
             anyhow::bail!("Zwischenablage hat den Text abgelehnt");
         }
-        Ok(())
+        Ok(pb.changeCount() as u32)
     })
 }
 
@@ -87,8 +88,4 @@ pub fn get_text() -> Option<String> {
         let kind = unsafe { NSPasteboardTypeString };
         board().stringForType(kind).map(|s| s.to_string())
     })
-}
-
-pub fn clear() {
-    board().clearContents();
 }

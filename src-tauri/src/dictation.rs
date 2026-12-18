@@ -110,7 +110,8 @@ impl Dictation {
         };
         let generation = {
             let mut phase = self.phase.lock().unwrap();
-            if !matches!(*phase, Phase::Idle) {
+            // Ein Meeting kann während der Modellprüfung seinen Start reserviert haben.
+            if !matches!(*phase, Phase::Idle) || st.meeting.is_active() {
                 return;
             }
             let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
@@ -409,15 +410,18 @@ fn process(
     // Ziel ist die App, die jetzt den Fokus hat (das Overlay nimmt ihn nie).
     let target = foreground::active_app();
     let auto_enter = s.auto_enter_apps.iter().any(|a| a.eq_ignore_ascii_case(&target.exe));
-    insert::insert_text(
+    if let Err(e) = insert::insert_text(
         &to_insert,
+        &target,
         &InsertOptions {
             method: s.paste_method,
             keep_in_clipboard: s.copy_to_clipboard,
             auto_enter,
         },
-    )
-    .map_err(|e| anyhow::anyhow!("{}: {e}", t(&s.ui_language, "insert_failed")))?;
+    ) {
+        // Den Text trotz Fokuswechsel im Verlauf für manuelles Einfügen behalten.
+        warning = Some(format!("{}: {e}", t(&s.ui_language, "insert_failed")));
+    }
 
     match st.history.add(
         NewEntry {

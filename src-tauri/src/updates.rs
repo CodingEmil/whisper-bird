@@ -7,7 +7,6 @@ use crate::state::state;
 use anyhow::Context;
 use semver::Version;
 use serde::{Deserialize, Serialize};
-use std::ffi::OsString;
 use std::fs::File;
 use std::io::Seek;
 use std::path::{Path, PathBuf};
@@ -487,11 +486,7 @@ fn launch() -> anyhow::Result<()> {
     Ok(())
 }
 
-fn suffixed(path: &Path, suffix: &str) -> PathBuf {
-    let mut s = OsString::from(path.as_os_str());
-    s.push(suffix);
-    PathBuf::from(s)
-}
+const STAGING_PREFIX: &str = ".whisper-bird-update-";
 
 /// Ersetzt die Dateien neben `exe` durch die aus dem Zip; die Exe darf umbenannt worden sein.
 /// Windows erlaubt, eine laufende Exe umzubenennen: Die alten Dateien bleiben als *.old
@@ -500,45 +495,42 @@ fn replace_files(file: File, exe: &Path) -> anyhow::Result<Vec<PathBuf>> {
     let dir = exe.parent().context("Programmordner unbekannt")?;
     let mut archive = zip::ZipArchive::new(file)?;
 
-    // Erst alles als *.new entpacken; geht dabei etwas schief, bleibt die alte Version unberührt.
-    let mut staged: Vec<(PathBuf, PathBuf)> = Vec::new();
-    let unpacked = stage(&mut archive, exe, dir, &mut staged).and_then(|()| {
-        anyhow::ensure!(staged.iter().any(|(target, _)| target == exe), "Die Exe fehlt im Update");
+    // Gleiches Dateisystem für rename, keine fremden .new/.old-Dateien anfassen.
+    let work = tempfile::Builder::new().prefix(STAGING_PREFIX).tempdir_in(dir)?;
+    let mut staged = Vec::new();
+    stage(&mut archive, exe, dir, work.path(), &mut staged)?;
+    anyhow::ensure!(staged.iter().any(|(target, _)| target == exe), "Die Exe fehlt im Update");
+    let mut changed: Vec<(&Path, Option<PathBuf>)> = Vec::new();
+    let install = (|| -> anyhow::Result<()> {
+        for (i, (target, new)) in staged.iter().enumerate() {
+            let backup = if target.try_exists()? {
+                anyhow::ensure!(target.symlink_metadata()?.is_file(), "Ungültiges Update-Ziel: {}", target.display());
+                let old = work.path().join(format!("{i}.old"));
+                std::fs::rename(target, &old)?;
+                Some(old)
+            } else { None };
+            changed.push((target, backup));
+            std::fs::rename(new, target)?;
+        }
         Ok(())
-    });
-    if let Err(e) = unpacked {
-        for (_, new) in &staged {
-            let _ = std::fs::remove_file(new);
-        }
-        return Err(e);
-    }
-
-    // Dann tauschen: alt → *.old, neu an seinen Platz.
-    let mut old = Vec::new();
-    for (i, (target, new)) in staged.iter().enumerate() {
-        let backup = suffixed(target, ".old");
-        let _ = std::fs::remove_file(&backup);
-        let existed = target.exists();
-        let result = (if existed { std::fs::rename(target, &backup) } else { Ok(()) })
-            .and_then(|()| std::fs::rename(new, target));
-        if let Err(e) = result {
-            // Zurück zum alten Stand.
-            for (target, _) in &staged[..=i] {
-                let backup = suffixed(target, ".old");
-                if backup.exists() {
-                    let _ = std::fs::remove_file(target);
-                    let _ = std::fs::rename(&backup, target);
-                }
+    })();
+    if let Err(error) = install {
+        let mut failed = false;
+        for (target, backup) in changed.into_iter().rev() {
+            if let Err(e) = std::fs::remove_file(target) {
+                if e.kind() != std::io::ErrorKind::NotFound { failed = true; }
             }
-            for (_, new) in &staged {
-                let _ = std::fs::remove_file(new);
+            if let Some(old) = backup {
+                failed |= std::fs::rename(old, target).is_err();
             }
-            return Err(e.into());
         }
-        if existed {
-            old.push(backup);
+        if failed {
+            anyhow::bail!("{error}; Wiederherstellung unvollständig, Sicherungen: {}", work.keep().display());
         }
+        return Err(error);
     }
+    let old: Vec<_> = changed.into_iter().filter_map(|(_, backup)| backup).collect();
+    if !old.is_empty() { let _ = work.keep(); }
     Ok(old)
 }
 
@@ -546,6 +538,7 @@ fn stage(
     archive: &mut zip::ZipArchive<std::fs::File>,
     exe: &Path,
     dir: &Path,
+    work: &Path,
     staged: &mut Vec<(PathBuf, PathBuf)>,
 ) -> anyhow::Result<()> {
     for i in 0..archive.len() {
@@ -557,8 +550,9 @@ fn stage(
         let Some(name) = rel.file_name() else { continue };
         let is_exe = Path::new(name).extension().is_some_and(|e| e.eq_ignore_ascii_case("exe"));
         let target = if is_exe { exe.to_path_buf() } else { dir.join(name) };
-        let new = suffixed(&target, ".new");
-        let mut out = std::fs::File::create(&new)?;
+        anyhow::ensure!(!staged.iter().any(|(p, _)| p.as_os_str().eq_ignore_ascii_case(target.as_os_str())), "Doppeltes Update-Ziel");
+        let new = work.join(format!("{i}.new"));
+        let mut out = File::create_new(&new)?;
         staged.push((target, new));
         std::io::copy(&mut entry, &mut out)?;
     }
@@ -569,8 +563,16 @@ fn stage(
 fn remove_leftovers() {
     let file = leftovers_file();
     let Ok(list) = std::fs::read_to_string(&file) else { return };
-    for path in list.lines().filter(|l| l.ends_with(".old")) {
+    let Ok(exe) = std::env::current_exe() else { return };
+    for path in list.lines().map(Path::new) {
+        let Some(work) = path.parent() else { continue };
+        if work.parent() != exe.parent()
+            || !work.file_name().is_some_and(|s| s.to_string_lossy().starts_with(STAGING_PREFIX))
+            || !work.symlink_metadata().is_ok_and(|m| m.is_dir())
+            || path.extension().is_none_or(|ext| ext != "old")
+        { continue; }
         let _ = std::fs::remove_file(path);
+        let _ = std::fs::remove_dir(work);
     }
     let _ = std::fs::remove_file(file);
 }
@@ -710,10 +712,30 @@ mod tests {
         assert_eq!(read(exe.clone()), "neu");
         assert_eq!(read(app.join("runtime.dll")), "neu");
         assert_eq!(read(app.join("NOTICES.txt")), "neu");
-        assert_eq!(read(app.join("Mein Bird.exe.old")), "alt");
+        assert_eq!(read(old[0].clone()), "alt");
         assert_eq!(old.len(), 2);
         assert!(!app.join("Whisper Bird.exe").exists());
         assert!(!app.join("runtime.dll.new").exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn rollback_entfernt_neue_dateien_und_schuetzt_fremde_backups() {
+        let dir = temp_dir("rollback");
+        let app = dir.join("app");
+        let exe = app.join("Whisper Bird.exe");
+        std::fs::write(&exe, "original").unwrap();
+        std::fs::write(app.join("Whisper Bird.exe.old"), "privat").unwrap();
+        std::fs::write(app.join("extra.dll.new"), "privat").unwrap();
+        std::fs::create_dir(app.join("blocked.dll")).unwrap();
+        let zip = dir.join("update.zip");
+        write_zip(&zip, &[("extra.dll", "neu"), ("Bird.exe", "neu"), ("blocked.dll", "neu")]);
+        assert!(replace_files(File::open(zip).unwrap(), &exe).is_err());
+        assert!(!app.join("extra.dll").exists());
+        assert_eq!(read(exe), "original");
+        assert_eq!(read(app.join("Whisper Bird.exe.old")), "privat");
+        assert_eq!(read(app.join("extra.dll.new")), "privat");
+        assert!(app.join("blocked.dll").is_dir());
         let _ = std::fs::remove_dir_all(dir);
     }
 

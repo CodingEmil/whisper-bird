@@ -93,10 +93,18 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
   useEvent<[string, number]>("meeting-progress", ([mid, p]) => mid === id && setProgress(p), [id]);
 
   if (!m) return null;
+  const saveChanges = async (title?: string, speakers?: string[]) => {
+    try {
+      setM(await api.meetingUpdate(id, title, speakers));
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
   const renameSpeaker = async (i: number, name: string) => {
     const speakers = [...m.speakers];
     speakers[i] = name.trim() || speakers[i];
-    setM(await api.meetingUpdate(m.id, undefined, speakers));
+    await saveChanges(undefined, speakers);
     setEditing(null);
   };
 
@@ -127,7 +135,11 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
             aria-label={t("meet.title")}
             defaultValue={m.title}
             key={m.id}
-            onBlur={async (e) => e.target.value.trim() && setM(await api.meetingUpdate(m.id, e.target.value.trim()))}
+            disabled={m.status === "processing" || m.status === "recording"}
+            onBlur={(e) => {
+              const title = e.target.value.trim();
+              if (title && title !== m.title) void saveChanges(title);
+            }}
           />
         </header>
         <p className="page-sub meta">
@@ -351,6 +363,12 @@ export default function Meetings() {
       </header>
       <p className="page-sub">{t("meet.subtitle")}</p>
 
+      {error && (
+        <div className="notice danger" role="alert">
+          <AlertTriangle size={15} />
+          <div>{error}</div>
+        </div>
+      )}
       {active ? (
         <LiveView id={active} />
       ) : (
@@ -390,14 +408,6 @@ export default function Meetings() {
               <Users size={17} /> {t("meet.start")}
             </button>
           </div>
-          {error && (
-            <div className="card-inset">
-              <div className="notice danger" role="alert">
-                <AlertTriangle size={15} />
-                <div>{error}</div>
-              </div>
-            </div>
-          )}
         </Card>
       )}
 

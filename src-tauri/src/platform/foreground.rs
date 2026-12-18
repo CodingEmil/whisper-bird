@@ -15,6 +15,12 @@ pub struct AppContext {
     pub title: String,
     /// Windows: HWND als Zahl (HWND selbst ist nicht Send). macOS: Prozess-ID.
     pub handle: isize,
+    #[cfg(target_os = "macos")]
+    #[serde(skip)]
+    pub(crate) window: Option<std::sync::Arc<super::macos::foreground::Window>>,
+    #[cfg(windows)]
+    #[serde(skip)]
+    pub(crate) pid: u32,
 }
 
 /// Bundle-IDs der Mac-Apps je Kategorie (Kleinbuchstaben; Einträge mit Punkt am
@@ -136,6 +142,7 @@ pub fn active_app() -> AppContext {
             exe,
             title,
             handle: hwnd.0 as isize,
+            pid,
             ..Default::default()
         }
     }

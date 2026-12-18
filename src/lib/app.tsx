@@ -6,32 +6,85 @@ import { translate, type TKey } from "./i18n";
 
 interface AppCtx {
   settings: Settings;
-  update: (patch: Partial<Settings>) => Promise<ShortcutError[]>;
+  update: (patch: Partial<Settings>) => Promise<ShortcutError[] | null>;
   t: (key: TKey, vars?: Record<string, string | number>) => string;
   lang: string;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
 
+interface PendingSave {
+  patch: Partial<Settings>;
+  sent: boolean;
+  result: Promise<ShortcutError[] | null>;
+}
+
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // Zuletzt gespeicherter Stand und die Änderungen, die noch darauf warten.
+  const saved = useRef<Settings | null>(null);
+  const pending = useRef<PendingSave[]>([]);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+
+  // Offene Änderungen sofort zeigen, sonst rechnet die nächste Eingabe mit alten Listen.
+  const show = useCallback((latest: Settings | null) => {
+    saved.current = latest;
+    if (latest) setSettings(pending.current.reduce<Settings>((s, p) => ({ ...s, ...p.patch }), latest));
+  }, []);
 
   useEffect(() => {
-    api.getSettings().then(setSettings);
-    return on<Settings>("settings-changed", setSettings);
-  }, []);
+    api.getSettings().then(show);
+    const changed = on<Settings>("settings-changed", show);
+    const failed = on<string>("settings-error", setSaveError);
+    return () => { changed(); failed(); };
+  }, [show]);
 
-  const update = useCallback(async (patch: Partial<Settings>) => {
-    setSettings((s) => (s ? { ...s, ...patch } : s));
-    const res = await api.setSettings(patch);
-    setSettings(res.settings);
-    return res.shortcut_errors;
-  }, []);
+  const update = useCallback((patch: Partial<Settings>) => {
+    // Schieberegler: Zwischenwerte, die noch nicht gesendet sind, gar nicht erst speichern.
+    const last = pending.current.at(-1);
+    if (last && !last.sent && Object.keys(last.patch).join() === Object.keys(patch).join()) {
+      last.patch = patch;
+      show(saved.current);
+      return last.result;
+    }
+    const save: PendingSave = { patch, sent: false, result: Promise.resolve(null) };
+    save.result = queue.current.then(async () => {
+      save.sent = true;
+      let latest = saved.current;
+      try {
+        const res = await api.setSettings(save.patch);
+        latest = res.settings;
+        return res.shortcut_errors;
+      } catch (e) {
+        latest = saved.current;
+        setSaveError(String(e));
+        return null;
+      } finally {
+        pending.current = pending.current.filter((p) => p !== save);
+        show(latest);
+      }
+    });
+    queue.current = save.result;
+    pending.current = [...pending.current, save];
+    show(saved.current);
+    return save.result;
+  }, [show]);
 
   if (!settings) return null;
   const lang = settings.ui_language;
   const t = (key: TKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
-  return <Ctx.Provider value={{ settings, update, t, lang }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ settings, update, t, lang }}>
+      {children}
+      {saveError && (
+        <div className="notice danger" role="alert" style={{ position: "fixed", zIndex: 10000, inset: "auto 1rem 1rem" }}>
+          <span>{lang === "de" ? "Einstellungen nicht gespeichert" : "Settings not saved"}: {saveError}</span>
+          <button type="button" className="btn small" onClick={() => setSaveError(null)}>OK</button>
+        </div>
+      )}
+    </Ctx.Provider>
+  );
 }
 
 export function useApp(): AppCtx {

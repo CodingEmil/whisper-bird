@@ -1,5 +1,7 @@
 //! Datei- und Ordner-Transkription im Hintergrund: eine Textdatei pro Aufnahme.
 
+mod output;
+
 use crate::asr::{AsrModel, AsrOptions};
 use crate::audio::decode;
 use crate::history::NewEntry;
@@ -29,7 +31,7 @@ pub struct FileJob {
 #[derive(Default)]
 pub struct FileJobs {
     jobs: Mutex<Vec<FileJob>>,
-    queue: Mutex<VecDeque<(u64, Arc<AsrModel>)>>,
+    queue: Mutex<VecDeque<(u64, Arc<AsrModel>, Option<PathBuf>)>>,
     next_id: AtomicU64,
     running: AtomicBool,
     current: Mutex<Option<(u64, CancelToken, Arc<AtomicBool>)>>,
@@ -55,7 +57,7 @@ impl FileJobs {
     }
 
     pub fn cancel(&self, id: u64) {
-        self.queue.lock().unwrap().retain(|(q, _)| *q != id);
+        self.queue.lock().unwrap().retain(|(q, _, _)| *q != id);
         if let Some((cur, token, flag)) = &*self.current.lock().unwrap() {
             if *cur == id {
                 token.cancel();
@@ -79,7 +81,14 @@ impl FileJobs {
 }
 
 fn collect_media(path: &Path, out: &mut Vec<PathBuf>, depth: u32) {
-    if path.is_dir() {
+    let Ok(meta) = path.symlink_metadata() else { return };
+    if meta.is_symlink() { return; }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if meta.file_attributes() & 0x400 != 0 { return; } // Reparse Point
+    }
+    if meta.is_dir() {
         if depth > 4 {
             return;
         }
@@ -90,7 +99,7 @@ fn collect_media(path: &Path, out: &mut Vec<PathBuf>, depth: u32) {
                 collect_media(&child, out, depth + 1);
             }
         }
-    } else if decode::is_media_file(path) {
+    } else if meta.is_file() && decode::is_media_file(path) {
         out.push(path.to_path_buf());
     }
 }
@@ -100,6 +109,7 @@ pub fn enqueue(paths: Vec<PathBuf>) {
     let st = state();
     // Anbieter vor dem Einreihen festlegen, niemals erst nach dem Dekodieren.
     let model = st.long_asr_model().map(Arc::new);
+    let output_dir = st.settings().file_output_dir.map(PathBuf::from);
     let mut files = Vec::new();
     for p in &paths {
         collect_media(p, &mut files, 0);
@@ -138,11 +148,12 @@ pub fn enqueue(paths: Vec<PathBuf>) {
             error: model.as_ref().err().map(ToString::to_string),
             preview: None,
         };
-        let _ = st.app.emit("file-job", &job);
-        jobs.jobs.lock().unwrap().push(job);
+        let mut queue = jobs.queue.lock().unwrap();
+        jobs.jobs.lock().unwrap().push(job.clone());
         if let Ok(model) = &model {
-            jobs.queue.lock().unwrap().push_back((id, model.clone()));
+            queue.push_back((id, model.clone(), output_dir.clone()));
         }
+        let _ = st.app.emit("file-job", &job);
     }
     if model.is_ok() && !jobs.running.swap(true, Ordering::SeqCst) {
         std::thread::Builder::new()
@@ -155,8 +166,9 @@ pub fn enqueue(paths: Vec<PathBuf>) {
 fn worker() {
     let st = state();
     loop {
-        let next = st.files.queue.lock().unwrap().pop_front();
-        let Some((id, model)) = next else { break };
+        // cancel() darf keinen Job zwischen Warteschlange und laufendem Auftrag verpassen.
+        let mut queue = st.files.queue.lock().unwrap();
+        let Some((id, model, output_dir)) = queue.pop_front() else { break };
         let path = match st.files.jobs.lock().unwrap().iter().find(|j| j.id == id) {
             Some(j) => PathBuf::from(&j.path),
             None => continue,
@@ -164,7 +176,8 @@ fn worker() {
         let token = CancelToken::new();
         let flag = Arc::new(AtomicBool::new(false));
         *st.files.current.lock().unwrap() = Some((id, token.clone(), flag.clone()));
-        let result = transcribe_one(id, &path, &model, &token, &flag);
+        drop(queue);
+        let result = transcribe_one(id, &path, &model, output_dir.as_deref(), &token, &flag);
         *st.files.current.lock().unwrap() = None;
         match result {
             Ok((output, preview)) => st.files.update(id, |j| {
@@ -205,7 +218,9 @@ fn show_progress(name: &str, progress: f32) {
     }
 }
 
-fn transcribe_one(id: u64, path: &Path, model: &AsrModel, token: &CancelToken, flag: &AtomicBool) -> anyhow::Result<(PathBuf, String)> {
+fn transcribe_one(
+    id: u64, path: &Path, model: &AsrModel, output_dir: Option<&Path>, token: &CancelToken, flag: &AtomicBool,
+) -> anyhow::Result<(PathBuf, String)> {
     let st = state();
     let s = st.settings();
     let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
@@ -219,6 +234,7 @@ fn transcribe_one(id: u64, path: &Path, model: &AsrModel, token: &CancelToken, f
             show_progress(&name, p * 0.2);
         }
     })?;
+    anyhow::ensure!(!flag.load(Ordering::Acquire), "abgebrochen");
     let duration_ms = pcm.len() as i64 / 16;
 
     st.files.update(id, |j| j.status = "transcribing");
@@ -249,21 +265,8 @@ fn transcribe_one(id: u64, path: &Path, model: &AsrModel, token: &CancelToken, f
         .collect();
     let text = paragraphs.join("\n\n");
 
-    let out_dir = s
-        .file_output_dir
-        .as_ref()
-        .map(PathBuf::from)
-        .filter(|d| d.is_dir())
-        .or_else(|| path.parent().map(Path::to_path_buf))
-        .unwrap_or_else(|| st.dirs.data.clone());
-    let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "transkript".into());
-    let mut output = out_dir.join(format!("{stem}.txt"));
-    let mut n = 2;
-    while output.exists() {
-        output = out_dir.join(format!("{stem} ({n}).txt"));
-        n += 1;
-    }
-    std::fs::write(&output, &text)?;
+    anyhow::ensure!(!flag.load(Ordering::SeqCst), "abgebrochen");
+    let output = output::write(path, output_dir, &text)?;
 
     let preview: String = text.chars().take(280).collect();
     if let Ok(entry) = st.history.add(

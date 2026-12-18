@@ -31,6 +31,7 @@ reqwest = { version = "0.12", features = ["json", "stream", "blocking", "multipa
 futures-util = "0.3"
 sha2 = "0.10"
 ring = "0.17.14"
+tempfile = "3"
 hex = "0.4"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
@@ -56,6 +57,9 @@ features = ["metal"]
 [target.'cfg(not(any(windows, all(target_os = "macos", target_arch = "aarch64"))))'.dependencies.transcribe-cpp]
 version = "0.6.0"
 default-features = false
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 transcribe-cpp = { version = "0.6.0", default-features = false, features = ["vulkan"] }

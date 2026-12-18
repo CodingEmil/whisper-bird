@@ -160,7 +160,7 @@ pub fn open() {
         let _ = w.set_focusable(false);
         let _ = w.show();
     });
-    let selection = insert::capture_selection();
+    let selection = insert::capture_selection(&target);
     st.editmenu.capturing.store(false, Ordering::SeqCst);
     // Inzwischen per X geschlossen? Dann nicht wieder nach vorn holen.
     let still_open = match st.editmenu.session.lock().unwrap().as_mut() {
@@ -195,7 +195,7 @@ fn recapture() {
         None
     } else {
         let target = foreground::active_app();
-        let selection = insert::capture_selection();
+        let selection = insert::capture_selection(&target);
         *st.editmenu.session.lock().unwrap() = Some(Session {
             target: target.clone(),
             selection: selection.clone(),
@@ -334,6 +334,7 @@ pub fn apply(text: String) -> Result<(), String> {
         std::thread::sleep(Duration::from_millis(180));
         if let Err(e) = insert::insert_text(
             &text,
+            &session.target,
             &InsertOptions {
                 method: s.paste_method,
                 // Die Einstellung gilt fürs Diktat; hier gibt es den Kopieren-Knopf.
@@ -342,7 +343,7 @@ pub fn apply(text: String) -> Result<(), String> {
             },
         ) {
             log::error!("Einfügen fehlgeschlagen: {e:#}");
-            return;
+            crate::show_main_window(Some("history"));
         }
         if let Ok(entry) = st.history.add(
             NewEntry {

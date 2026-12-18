@@ -25,17 +25,30 @@ fn ax_attribute(element: *const c_void, name: &str) -> Option<CfOwned> {
     CfOwned::new(value)
 }
 
-/// Titel des Fensters mit dem Fokus. Ohne Bedienungshilfen-Recht leer.
-fn window_title(pid: i32) -> String {
-    let Some(app) = CfOwned::new(unsafe { AXUIElementCreateApplication(pid) }) else {
-        return String::new();
-    };
+#[link(name = "CoreFoundation", kind = "framework")]
+extern "C" {
+    fn CFEqual(a: *const c_void, b: *const c_void) -> u8;
+}
+
+/// Nur die Identität eines AX-Fensters, kein veränderliches AppKit-Objekt.
+#[derive(Debug)]
+pub(crate) struct Window(CfOwned);
+// Die gehaltene AXUIElement-Referenz wird nach der Erzeugung nur noch über
+// die thread-sicheren CoreFoundation-Operationen CFEqual und CFRelease benutzt.
+unsafe impl Send for Window {}
+unsafe impl Sync for Window {}
+
+impl PartialEq for Window {
+    fn eq(&self, other: &Self) -> bool {
+        unsafe { CFEqual(self.0.0, other.0.0) != 0 }
+    }
+}
+
+fn focused_window(pid: i32) -> Option<CfOwned> {
+    let app = CfOwned::new(unsafe { AXUIElementCreateApplication(pid) })?;
     // Hängt die Ziel-App, nicht sekundenlang auf sie warten.
     unsafe { AXUIElementSetMessagingTimeout(app.0, 0.25) };
     ax_attribute(app.0, "AXFocusedWindow")
-        .and_then(|window| ax_attribute(window.0, "AXTitle"))
-        .and_then(|title| title.to_string())
-        .unwrap_or_default()
 }
 
 pub fn active_app() -> AppContext {
@@ -45,10 +58,15 @@ pub fn active_app() -> AppContext {
         };
         let pid = app.processIdentifier();
         let name = app.localizedName().map(|s| s.to_string()).unwrap_or_default();
+        let window = focused_window(pid);
+        let title = window.as_ref().and_then(|w| ax_attribute(w.0, "AXTitle"))
+            .and_then(|title| title.to_string()).unwrap_or_default();
+        if !app.isActive() { return AppContext::default(); }
         AppContext {
             exe: name.to_lowercase(),
             bundle_id: app.bundleIdentifier().map(|s| s.to_string().to_lowercase()).unwrap_or_default(),
-            title: window_title(pid),
+            title,
+            window: window.map(|w| std::sync::Arc::new(Window(w))),
             handle: pid as isize,
             name,
         }

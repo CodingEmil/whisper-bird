@@ -16,6 +16,7 @@ mod insert;
 mod meeting;
 mod overlay;
 mod platform;
+mod process;
 mod settings;
 mod state;
 mod text;

@@ -30,7 +30,8 @@ export default function Shortcuts() {
     if (field === "shortcut_dictate_enhance" && value && s.enhance_mode === "off") {
       patch.enhance_mode = "second_shortcut";
     }
-    setErrors(await update(patch));
+    const errors = await update(patch);
+    if (errors) setErrors(errors);
   };
 
   return (

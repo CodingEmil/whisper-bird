@@ -70,6 +70,7 @@ test("Remote-Spracherkennung wird gespeichert, eingeklappt und ist wählbar", as
         if (command === "app_info") return { devices: [] };
         if (command === "list_models") return models;
         if (command === "set_settings") {
+          if (w.failSave) throw new Error("Datenträger voll");
           w.patch = args.patch;
           settings = { ...settings, ...args.patch };
           return { settings, shortcut_errors: [] };
@@ -83,6 +84,13 @@ test("Remote-Spracherkennung wird gespeichert, eingeklappt und ist wählbar", as
   await expect(save).toBeDisabled();
   await page.getByRole("textbox", { name: "Basis-URL" }).fill(" https://api.example.com/v1 ");
   await page.getByLabel("API-Schlüssel").fill("geheim");
+  await page.evaluate(() => { (window as any).failSave = true; });
+  await save.click();
+  await expect(page.getByRole("alert")).toContainText("Datenträger voll");
+  await expect(page.getByText("Hinterlegt")).toHaveCount(0);
+  await expect(page.getByLabel("API-Schlüssel")).toHaveValue("geheim");
+  await page.getByRole("button", { name: "OK", exact: true }).click();
+  await page.evaluate(() => { (window as any).failSave = false; });
   await save.click();
 
   await expect.poll(() => page.evaluate(() => (window as any).patch)).toEqual({

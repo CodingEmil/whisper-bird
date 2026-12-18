@@ -15,8 +15,11 @@ use crate::state::state;
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+
+mod capture;
+pub use capture::Meetings;
+use capture::Session;
 use std::time::{Duration, Instant};
 use tauri::Emitter;
 
@@ -58,47 +61,54 @@ pub struct MeetingSummary {
     pub preview: String,
 }
 
-struct Active {
-    id: String,
-    stop: Arc<AtomicBool>,
-}
-
-#[derive(Default)]
-pub struct Meetings {
-    active: Mutex<Option<Active>>,
-}
-
-impl Meetings {
-    pub fn is_active(&self) -> bool {
-        self.active.lock().unwrap().is_some()
-    }
-
-    pub fn active_id(&self) -> Option<String> {
-        self.active.lock().unwrap().as_ref().map(|a| a.id.clone())
-    }
-}
+// Serialisiert Lesen–Ändern–Schreiben und Löschen, nie die eigentliche KI-Anfrage.
+static STORAGE: Mutex<()> = Mutex::new(());
 
 fn dir(id: &str) -> PathBuf {
     state().dirs.meetings.join(id)
 }
 
-pub fn save(m: &Meeting) -> anyhow::Result<()> {
-    let d = dir(&m.id);
+fn save(m: &Meeting) -> anyhow::Result<()> {
+    let _guard = STORAGE.lock().unwrap();
+    write_meeting(&dir(&m.id), m)
+}
+
+fn write_meeting(d: &Path, m: &Meeting) -> anyhow::Result<()> {
     // Nur start() darf den Ordner anlegen. Ein verspätetes Notizergebnis
     // darf ein inzwischen gelöschtes Meeting nicht wiederherstellen.
-    let tmp = d.join("meeting.json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec_pretty(m)?)?;
-    std::fs::rename(tmp, d.join("meeting.json"))?;
+    let mut tmp = tempfile::NamedTempFile::new_in(d)?;
+    std::io::Write::write_all(&mut tmp, &serde_json::to_vec_pretty(m)?)?;
+    tmp.as_file().sync_all()?;
+    tmp.persist(d.join("meeting.json")).map_err(|e| e.error)?;
     Ok(())
 }
 
 pub fn load(id: &str) -> anyhow::Result<Meeting> {
+    read_meeting(&dir(id), id)
+}
+
+fn read_meeting(d: &Path, id: &str) -> anyhow::Result<Meeting> {
     if id.is_empty() || !id.bytes().all(|c| c.is_ascii_digit() || matches!(c, b'-' | b'_')) {
         anyhow::bail!("ungültige ID");
     }
-    let meeting: Meeting = serde_json::from_slice(&std::fs::read(dir(id).join("meeting.json"))?)?;
+    let meeting: Meeting = serde_json::from_slice(&std::fs::read(d.join("meeting.json"))?)?;
     anyhow::ensure!(meeting.id == id, "Meeting-ID passt nicht zum Ordner");
     Ok(meeting)
+}
+
+pub fn edit(id: &str, change: impl FnOnce(&mut Meeting)) -> anyhow::Result<Meeting> {
+    let _guard = STORAGE.lock().unwrap();
+    let m = edit_current(&dir(id), id, change)?;
+    emit_update(&m);
+    Ok(m)
+}
+
+fn edit_current(d: &Path, id: &str, change: impl FnOnce(&mut Meeting)) -> anyhow::Result<Meeting> {
+    let mut m = read_meeting(d, id)?;
+    anyhow::ensure!(matches!(m.status.as_str(), "done" | "error"), "Meeting wird noch verarbeitet");
+    change(&mut m);
+    write_meeting(d, &m)?;
+    Ok(m)
 }
 
 fn emit_update(m: &Meeting) {
@@ -140,6 +150,7 @@ pub fn delete(id: &str) -> anyhow::Result<()> {
     if state().meeting.active_id().as_deref() == Some(id) {
         anyhow::bail!("Meeting läuft noch");
     }
+    let _guard = STORAGE.lock().unwrap();
     let m = load(id)?;
     // Bei Datenbankfehlern bleibt das Meeting erhalten und der Vorgang wiederholbar.
     state().history.delete_meeting(id, m.created_at, m.duration_ms, &transcript_text(&m))?;
@@ -159,9 +170,9 @@ pub fn toggle() {
 pub fn start() -> Result<String, String> {
     let st = state();
     let s = st.settings();
-    if st.meeting.is_active() {
-        return Err("Es läuft bereits ein Meeting".into());
-    }
+    let now = chrono::Local::now();
+    let id = now.format("%Y-%m-%d_%H-%M-%S_%3f").to_string();
+    let lease = st.meeting.reserve(&id)?;
     if st.dictation.is_busy() {
         return Err("Diktat läuft gerade".into());
     }
@@ -169,8 +180,6 @@ pub fn start() -> Result<String, String> {
     if !st.model_installed(catalog::VAD_MODEL) {
         return Err("VAD-Modell fehlt – bitte unter „Modelle“ laden.".into());
     }
-    let now = chrono::Local::now();
-    let id = now.format("%Y-%m-%d_%H-%M-%S_%3f").to_string();
     let title = format!("{} {}", t(&s.ui_language, "meeting_title"), now.format("%d.%m.%Y %H:%M"));
     let meeting = Meeting {
         id: id.clone(),
@@ -186,41 +195,43 @@ pub fn start() -> Result<String, String> {
         diarized: false,
     };
     std::fs::create_dir(dir(&id)).map_err(|e| e.to_string())?;
-    save(&meeting).map_err(|e| e.to_string())?;
-    let stop = Arc::new(AtomicBool::new(false));
-    *st.meeting.active.lock().unwrap() = Some(Active {
-        id: id.clone(),
-        stop: stop.clone(),
-    });
-    if s.sounds {
-        sounds::play(sounds::Sound::Start, s.sound_volume);
+    if let Err(e) = save(&meeting) {
+        let _ = std::fs::remove_dir_all(dir(&id));
+        return Err(e.to_string());
     }
-    crate::tray::set_status("meeting");
-    emit_update(&meeting);
     std::thread::Builder::new()
         .name("meeting".into())
         .spawn(move || {
-            let result = run(meeting, &stop, model);
+            if s.sounds && !lease.session.closed() {
+                sounds::play(sounds::Sound::Start, s.sound_volume);
+            }
+            crate::tray::set_status("meeting");
+            emit_update(&meeting);
+            let result = run(meeting, &lease.session, model);
             if let Err((mut m, e)) = result {
                 log::error!("Meeting fehlgeschlagen: {e:#}");
                 m.status = "error".into();
                 m.error = Some(format!("{e:#}"));
-                let _ = save(&m);
+                if let Err(write_error) = save(&m) {
+                    log::error!("Meeting-Fehler nicht gespeichert: {write_error:#}");
+                }
+                let _ = state().app.emit("meeting-error", format!("{e:#}"));
                 emit_update(&m);
             }
-            *state().meeting.active.lock().unwrap() = None;
+            drop(lease);
             crate::tray::set_status("idle");
             state().restore_dictation_model();
         })
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| {
+            let _ = std::fs::remove_dir_all(dir(&id));
+            e.to_string()
+        })?;
     Ok(id)
 }
 
 pub fn stop() {
     let st = state();
-    if let Some(a) = st.meeting.active.lock().unwrap().as_ref() {
-        a.stop.store(true, Ordering::SeqCst);
-    }
+    if !st.meeting.stop() { return; }
     let s = st.settings();
     if s.sounds {
         sounds::play(sounds::Sound::Stop, s.sound_volume);
@@ -237,7 +248,7 @@ struct Levels {
 
 type Failure = (Meeting, anyhow::Error);
 
-fn run(mut m: Meeting, stop: &AtomicBool, model: AsrModel) -> Result<(), Failure> {
+fn run(mut m: Meeting, session: &Arc<Session>, model: AsrModel) -> Result<(), Failure> {
     let st = state();
     let s = st.settings();
     macro_rules! tryf {
@@ -253,23 +264,21 @@ fn run(mut m: Meeting, stop: &AtomicBool, model: AsrModel) -> Result<(), Failure
 
     let use_mic = matches!(m.source, MeetingSource::Microphone | MeetingSource::Both);
     let use_sys = matches!(m.source, MeetingSource::System | MeetingSource::Both);
-    let mic_buf: Arc<Mutex<Vec<f32>>> = Arc::default();
-    let sys_buf: Arc<Mutex<Vec<f32>>> = Arc::default();
-
-    let mic = if use_mic {
-        let buf = mic_buf.clone();
+    let started = Instant::now();
+    let mic = if use_mic && !session.closed() {
+        let buf = session.clone();
         Some(tryf!(MicRecording::start(
             s.microphone.clone(),
             false,
-            Box::new(move |chunk: &[f32]| buf.lock().unwrap().extend_from_slice(chunk)),
+            Box::new(move |chunk: &[f32]| buf.push(false, chunk)),
             |e| log::error!("Meeting-Mikrofon ausgefallen: {e}"),
         )))
     } else {
         None
     };
-    let lb = if use_sys {
-        let buf = sys_buf.clone();
-        match Loopback::start(move |samples| buf.lock().unwrap().extend_from_slice(samples)) {
+    let lb = if use_sys && !session.closed() {
+        let buf = session.clone();
+        match Loopback::start(move |samples| buf.push(true, samples)) {
             Ok(l) => Some(l),
             Err(e) if use_mic => {
                 log::warn!("System-Audio nicht verfügbar, nur Mikrofon: {e:#}");
@@ -280,13 +289,22 @@ fn run(mut m: Meeting, stop: &AtomicBool, model: AsrModel) -> Result<(), Failure
     } else {
         None
     };
+    let have_mic = mic.is_some();
     let have_sys = lb.is_some();
+    // Auch während einer blockierenden Live-Transkription die Geräte sofort freigeben.
+    let gate = session.clone();
+    let devices = tryf!(std::thread::Builder::new().name("meeting-devices".into()).spawn(move || {
+        gate.wait_for_stop();
+        if let Some(mic) = mic {
+            if let Err(e) = mic.stop() { log::warn!("Mikrofon-Stopp: {e:#}"); }
+        }
+        if let Some(lb) = lb { lb.stop(); }
+    }));
     // Beide Quellen da: Spuren zusätzlich getrennt behalten (16 Bit, halber Speicher).
-    let separate = mic.is_some() && have_sys;
+    let separate = have_mic && have_sys;
     let mut mic_track: Vec<i16> = Vec::new();
     let mut sys_track: Vec<i16> = Vec::new();
 
-    let started = Instant::now();
     let mut full: Vec<f32> = Vec::with_capacity(SR * 60 * 30);
     let mut live = LiveCutter::default();
     let mut last_save = Instant::now();
@@ -299,35 +317,7 @@ fn run(mut m: Meeting, stop: &AtomicBool, model: AsrModel) -> Result<(), Failure
     };
 
     loop {
-        let stopping = stop.load(Ordering::SeqCst);
-        std::thread::sleep(Duration::from_millis(100));
-
-        // --- Mischen: Mikrofon gibt den Takt vor, sonst die Uhr. ---
-        let mic_chunk: Vec<f32> = if use_mic && mic.is_some() {
-            std::mem::take(&mut *mic_buf.lock().unwrap())
-        } else {
-            Vec::new()
-        };
-        let n = if use_mic && mic.is_some() {
-            mic_chunk.len()
-        } else {
-            let target = started.elapsed().as_millis() as usize * SR / 1000;
-            let available = sys_buf.lock().unwrap().len();
-            let needed = target.saturating_sub(full.len());
-            // Etwas Puffer lassen, damit verspätete Loopback-Daten nicht als Stille enden.
-            needed.saturating_sub(SR * 3 / 10).max(available.min(needed))
-        };
-        let sys_chunk: Vec<f32> = if have_sys {
-            let mut b = sys_buf.lock().unwrap();
-            if b.len() > n + SR {
-                let excess = b.len() - n - SR / 4;
-                b.drain(..excess);
-            }
-            let take = b.len().min(n);
-            b.drain(..take).collect()
-        } else {
-            Vec::new()
-        };
+        let (mic_chunk, sys_chunk, n, stopping) = session.take(have_mic, have_sys, started, full.len());
         full.extend(mix(&mic_chunk, &sys_chunk, n));
         if separate {
             push_track(&mut mic_track, &mic_chunk, n);
@@ -357,26 +347,28 @@ fn run(mut m: Meeting, stop: &AtomicBool, model: AsrModel) -> Result<(), Failure
         }
         if last_save.elapsed() > Duration::from_secs(15) {
             last_save = Instant::now();
-            let _ = save(&m);
+            if let Err(e) = save(&m) {
+                let _ = st.app.emit("meeting-error", format!("Zwischenspeichern fehlgeschlagen: {e:#}"));
+            }
         }
         if stopping {
             break;
         }
     }
 
-    if let Some(mic) = mic {
-        let _ = mic.stop();
-    }
-    if let Some(lb) = lb {
-        lb.stop();
-    }
+    let devices_closed = devices.join().is_ok();
 
     // --- Nachbearbeitung ---
     m.status = "processing".into();
-    let _ = save(&m);
     emit_update(&m);
-    if let Err(e) = audio::write_wav(&dir(&m.id).join("audio.wav"), &full) {
-        log::warn!("Meeting-Audio nicht gespeichert: {e:#}");
+    if let Err(e) = save(&m) {
+        log::warn!("Meeting nicht zwischengespeichert: {e:#}");
+    }
+    let wav = audio::write_wav(&dir(&m.id).join("audio.wav"), &full);
+    m.error = recording_notice(session.overflowed(), devices_closed, wav);
+    if let Some(notice) = &m.error {
+        log::warn!("{notice}");
+        let _ = st.app.emit("meeting-error", notice);
     }
     let meeting_id = m.id.clone();
     let progress = move |p: f32| {
@@ -397,7 +389,7 @@ fn run(mut m: Meeting, stop: &AtomicBool, model: AsrModel) -> Result<(), Failure
     };
     assign_speakers(&mut m, diarized, &s.ui_language);
     m.status = "done".into();
-    let _ = save(&m);
+    tryf!(save(&m));
     emit_update(&m);
 
     let transcript = transcript_text(&m);
@@ -421,14 +413,30 @@ fn run(mut m: Meeting, stop: &AtomicBool, model: AsrModel) -> Result<(), Failure
     if s.meeting_auto_notes && !transcript.is_empty() && st.enhancer.ready(&s).is_ok() {
         match tauri::async_runtime::block_on(st.enhancer.meeting_notes(&s, &transcript)) {
             Ok(notes) => {
-                m.notes = Some(notes.trim().to_string());
-                let _ = save(&m);
-                emit_update(&m);
+                if let Err(e) = edit(&m.id, |current| current.notes = Some(notes.trim().to_string())) {
+                    let _ = st.app.emit("meeting-error", format!("Notizen nicht gespeichert: {e:#}"));
+                }
             }
-            Err(e) => log::warn!("Meeting-Notizen fehlgeschlagen: {e:#}"),
+            Err(e) => { let _ = st.app.emit("meeting-error", format!("Meeting-Notizen fehlgeschlagen: {e:#}")); }
         }
     }
     Ok(())
+}
+
+/// Was bei der Aufnahme schiefging. Nur ein Hinweis am Meeting: Das Audio liegt noch im
+/// Speicher und wird trotzdem transkribiert, sonst ginge das ganze Gespräch verloren.
+fn recording_notice(overflowed: bool, devices_closed: bool, wav: anyhow::Result<()>) -> Option<String> {
+    let mut notes = Vec::new();
+    if overflowed {
+        notes.push("Audiopuffer voll – Aufnahme vorzeitig beendet".to_string());
+    }
+    if !devices_closed {
+        notes.push("Audiogeräte konnten nicht sauber beendet werden".to_string());
+    }
+    if let Err(e) = wav {
+        notes.push(format!("Audiodatei nicht gespeichert: {e:#}"));
+    }
+    (!notes.is_empty()).then(|| notes.join("\n"))
 }
 
 /// Mischt Mikrofon und System-Audio zu einem Block von `n` Samples.
@@ -786,17 +794,14 @@ pub async fn generate_notes(id: String) -> Result<Meeting, String> {
     let st = state();
     let s = st.settings();
     st.enhancer.ready(&s)?;
-    let mut m = load(&id).map_err(|e| e.to_string())?;
+    let m = load(&id).map_err(|e| e.to_string())?;
     let transcript = transcript_text(&m);
     let notes = st
         .enhancer
         .meeting_notes(&s, &transcript)
         .await
         .map_err(|e| format!("{e:#}"))?;
-    m.notes = Some(notes.trim().to_string());
-    save(&m).map_err(|e| e.to_string())?;
-    emit_update(&m);
-    Ok(m)
+    edit(&id, |current| current.notes = Some(notes.trim().to_string())).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -821,6 +826,38 @@ mod tests {
 
     fn seg(start_ms: i64, speaker: i32, text: &str) -> Segment {
         Segment { start_ms, end_ms: start_ms + 1000, speaker, text: text.into() }
+    }
+
+    #[test]
+    fn late_notes_keep_renames_and_never_recreate_deleted_meetings() {
+        let folder = tempfile::tempdir().unwrap();
+        let d = folder.path().join("123");
+        std::fs::create_dir(&d).unwrap();
+        let mut original = meeting(Vec::new());
+        original.id = "123".into();
+        original.status = "done".into();
+        write_meeting(&d, &original).unwrap();
+        edit_current(&d, &original.id, |m| {
+            m.title = "Neu".into();
+            m.speakers = vec!["Anna".into()];
+        }).unwrap();
+        let notes = |m: &mut Meeting| m.notes = Some("Notizen".into());
+        edit_current(&d, &original.id, notes).unwrap();
+        let saved = read_meeting(&d, &original.id).unwrap();
+        assert_eq!(saved.title, "Neu");
+        assert_eq!(saved.speakers, ["Anna"]);
+        assert_eq!(saved.notes.as_deref(), Some("Notizen"));
+        std::fs::remove_dir_all(&d).unwrap();
+        assert!(edit_current(&d, &original.id, notes).is_err());
+        assert!(!d.exists());
+    }
+
+    #[test]
+    fn aufnahmefehler_sind_nur_hinweise() {
+        assert_eq!(recording_notice(false, true, Ok(())), None);
+        let all = recording_notice(true, false, Err(anyhow::anyhow!("Datenträger voll"))).unwrap();
+        assert_eq!(all.lines().count(), 3);
+        assert!(all.contains("Audiopuffer voll") && all.contains("Datenträger voll"));
     }
 
     #[test]

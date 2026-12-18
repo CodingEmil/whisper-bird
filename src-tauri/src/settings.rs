@@ -351,15 +351,36 @@ fn parse(text: &str) -> Settings {
 }
 
 pub fn save(path: &Path, settings: &Settings) -> anyhow::Result<()> {
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec_pretty(settings)?)?;
-    std::fs::rename(&tmp, path)?;
+    let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
+    serde_json::to_writer_pretty(tmp.as_file_mut(), settings)?;
+    tmp.as_file().sync_all()?;
+    tmp.persist(path).map_err(|e| e.error)?;
     Ok(())
+}
+
+/// Aufrufer hält den Schreib-Lock über Änderung und Commit hinweg.
+pub fn commit(path: &Path, current: &mut Settings, change: impl FnOnce(&mut Settings) -> anyhow::Result<()>) -> anyhow::Result<Settings> {
+    let mut next = current.clone();
+    change(&mut next)?;
+    save(path, &next)?;
+    Ok(std::mem::replace(current, next))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn failed_save_preserves_current_settings() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut current = Settings::default();
+        let patch = |s: &mut Settings| { s.asr_remote_url = "https://example.test".into(); Ok(()) };
+        assert!(commit(folder.path(), &mut current, patch).is_err());
+        assert!(current.asr_remote_url.is_empty());
+        let path = folder.path().join("settings.json");
+        commit(&path, &mut current, patch).unwrap();
+        assert_eq!(load(&path).asr_remote_url, "https://example.test");
+    }
 
     #[test]
     fn alte_zwischenablage_einstellung_wird_uebernommen() {

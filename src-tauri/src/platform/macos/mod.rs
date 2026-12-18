@@ -55,6 +55,7 @@ extern "C" {
 }
 
 /// Besitzt eine CF-Referenz aus einer Create/Copy-Funktion und gibt sie frei.
+#[derive(Debug)]
 pub(crate) struct CfOwned(pub *const c_void);
 
 impl CfOwned {

@@ -150,7 +150,7 @@ function RemoteAsr() {
     setEditing(true);
   };
   const saveForm = async () => {
-    await update({ asr_remote_url: trimmed.url, asr_remote_key: trimmed.key, asr_remote_model: trimmed.model });
+    if (!(await update({ asr_remote_url: trimmed.url, asr_remote_key: trimmed.key, asr_remote_model: trimmed.model }))) return;
     setTestResult(null);
     setEditing(false);
   };
@@ -181,8 +181,8 @@ function RemoteAsr() {
             className="btn ghost icon danger"
             title={t("common.remove")}
             aria-label={t("common.remove")}
-            onClick={() => {
-              update({ asr_remote_url: "", asr_remote_key: "" });
+            onClick={async () => {
+              if (!(await update({ asr_remote_url: "", asr_remote_key: "" }))) return;
               setForm({ url: "", key: "", model: s.asr_remote_model });
               setEditing(true);
             }}
