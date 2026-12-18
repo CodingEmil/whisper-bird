@@ -1,5 +1,5 @@
 //! Meeting-Modus: Mikrofon und/oder System-Audio aufnehmen, live transkribieren,
-//! danach nach Sprechern aufteilen (Sortformer) und Notizen erzeugen.
+//! danach nach Sprechern aufteilen (Nemotron 3) und Notizen erzeugen.
 //!
 //! Laufen Mikrofon und PC-Audio zusammen, bleiben beide Spuren auch getrennt
 //! erhalten: Das Mikrofon ist „Ich“ (ohne Echo der Lautsprecher), nur die
@@ -382,7 +382,7 @@ fn run(mut m: Meeting, stop: &AtomicBool, model: AsrModel) -> Result<(), Failure
     let progress = move |p: f32| {
         let _ = state().app.emit("meeting-progress", (meeting_id.clone(), p));
     };
-    let diarize_model = st.model_file(catalog::DIARIZE_MODEL).filter(|p| p.exists());
+    let diarize_model = st.diarize_model();
     let diarized = if separate {
         // Speicher sparen: Die Mischung ist gespeichert, die Spuren werden zu f32.
         drop(full);
@@ -579,7 +579,7 @@ pub fn diarize_and_retranscribe(
         return Ok(None);
     }
     progress(0.0);
-    let turns = sortformer_turns(model, pcm)?;
+    let turns = speaker_turns(model, pcm)?;
     if turns.is_empty() {
         return Ok(None);
     }
@@ -616,7 +616,7 @@ pub fn diarize_tracks(
     let mic_turns = merge_turns(own.iter().map(|r| { let (a, b) = to_ms(r); (a, b, 0) }).collect());
 
     let sys_turns = match model.filter(|_| sys.len() >= SR * 2) {
-        Some(model) => match sortformer_turns(model, sys) {
+        Some(model) => match speaker_turns(model, sys) {
             Ok(turns) => Some(turns),
             Err(e) => {
                 log::warn!("Sprechererkennung im PC-Audio fehlgeschlagen, ein Sprecher: {e:#}");
@@ -647,13 +647,12 @@ pub fn diarize_tracks(
 /// Eine Sprecherpassage: Beginn und Ende in ms, Sprecher, Spur.
 type Turn<'a> = (i64, i64, i32, &'a [f32]);
 
-fn sortformer_turns(model: &Path, pcm: &[f32]) -> anyhow::Result<Vec<(i64, i64, i32)>> {
+fn speaker_turns(model: &Path, pcm: &[f32]) -> anyhow::Result<Vec<(i64, i64, i32)>> {
     let model = transcribe_cpp::Model::load(model)?;
     let mut session = model.diarize_session()?;
     let turns = session.run(pcm, &transcribe_cpp::DiarizeOptions::default())?;
     Ok(clean_turns(
         turns.into_iter().map(|t| (t.t0_ms, t.t1_ms, t.speaker_id)).collect(),
-        pcm.len() as i64 / 16,
     ))
 }
 
@@ -717,17 +716,20 @@ fn renumber(segments: &mut [Segment], me: bool) -> bool {
     me && used.first() == Some(&0)
 }
 
+/// Wer insgesamt kürzer spricht, gilt als Störgeräusch. Bewusst unabhängig von der
+/// Meetinglänge: Auch im langen Meeting bleibt ein kurzer Wortbeitrag beim richtigen Sprecher.
+const MIN_SPEAKER_MS: i64 = 5_000;
+
 /// Glättet Sprecher-Turns: winzige „Sprecher“ (Lachen, Musik) dem Nachbarn
 /// zuordnen, gleiche Sprecher zusammenfassen und IDs nach Auftreten nummerieren.
-fn clean_turns(mut turns: Vec<(i64, i64, i32)>, total_ms: i64) -> Vec<(i64, i64, i32)> {
+fn clean_turns(mut turns: Vec<(i64, i64, i32)>) -> Vec<(i64, i64, i32)> {
     turns.retain(|t| t.1 > t.0);
     turns.sort_by_key(|t| t.0);
     let mut totals = std::collections::HashMap::<i32, i64>::new();
     for t in &turns {
         *totals.entry(t.2).or_default() += t.1 - t.0;
     }
-    let min_ms = (total_ms * 3 / 100).max(5_000);
-    let minor: Vec<i32> = totals.iter().filter(|(_, &d)| d < min_ms).map(|(&k, _)| k).collect();
+    let minor: Vec<i32> = totals.iter().filter(|(_, &d)| d < MIN_SPEAKER_MS).map(|(&k, _)| k).collect();
     if minor.len() < totals.len() {
         let mut prev_major: Option<i32> = None;
         for i in 0..turns.len() {
@@ -851,6 +853,21 @@ mod tests {
     }
 
     #[test]
+    fn wortkarge_sprecher_bleiben_im_langen_meeting() {
+        // Eine Stunde: zwei reden fast immer, einer nur 10 s.
+        let turns = vec![(0, 1_800_000, 1), (1_800_000, 1_810_000, 2), (1_810_000, 3_600_000, 3)];
+        assert_eq!(
+            clean_turns(turns),
+            vec![(0, 1_800_000, 0), (1_800_000, 1_810_000, 1), (1_810_000, 3_600_000, 2)]
+        );
+    }
+
+    #[test]
+    fn nur_kurze_beitraege_bleiben_erhalten() {
+        assert_eq!(clean_turns(vec![(0, 1_000, 1), (1_000, 2_000, 2)]).len(), 2);
+    }
+
+    #[test]
     fn eigenes_mikrofon_heisst_ich() {
         let mut m = meeting(Vec::new());
         let diarized = vec![seg(0, 0, "Wie war's?"), seg(1000, 1, "Gut."), seg(2000, 2, "Sehr gut.")];
@@ -891,7 +908,7 @@ mod tests {
             (20_000, 21_000, 7), // Lachen: winziger Sprecher
             (21_000, 40_000, 1),
         ];
-        let out = clean_turns(turns, 40_000);
+        let out = clean_turns(turns);
         assert_eq!(out, vec![(0, 21_000, 0), (21_000, 40_000, 1)]);
     }
 }

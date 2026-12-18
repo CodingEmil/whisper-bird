@@ -50,6 +50,7 @@ const MODEL_LICENSES = {
       return mitText(holder);
     },
   },
+  "openmdw-1.1": { title: "OpenMDW License Agreement 1.1", text: () => canonical("OpenMDW-1.1") },
   "nvidia-open-model-license": {
     title: "NVIDIA Open Model License",
     text: () => canonical("NVIDIA-Open-Model-License"),
@@ -129,7 +130,7 @@ function rustCrates() {
     if (!r) throw new Error(`${key}: kein Lizenztext von cargo-about`);
     // NOTICE-Dateien (Apache-2.0 §4d) und Listen mitgelieferter Fremdbibliotheken.
     const dir = dirname(p.manifest_path);
-    for (const f of readdirSync(dir).filter((f) => /^(NOTICE|THIRD[-_]PARTY)/i.test(f)).sort()) {
+    for (const f of readdirSync(dir, { withFileTypes: true }).filter((f) => f.isFile() && /^(NOTICE|THIRD[-_]PARTY)/i.test(f.name)).map((f) => f.name).sort()) {
       r.push(ref(`${p.name}: ${f}`, read(dir, f), key));
     }
     const mpl = /MPL-2\.0/.test(p.license ?? "") ? `  https://crates.io/crates/${p.name}/${p.version}` : "";

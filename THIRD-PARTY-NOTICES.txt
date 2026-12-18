@@ -29,6 +29,12 @@ Parakeet v3
   License:   Creative Commons Attribution 4.0 International (CC-BY-4.0) [L1]
   Changes:   Converted to GGUF (Q8_0) by handy-computer.
 
+Cohere Transcribe 2
+  Original:  https://huggingface.co/CohereLabs/cohere-transcribe-2.0
+  Download:  https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf (revision c5ee570), cohere-transcribe-2.0-Q8_0.gguf
+  License:   Apache License 2.0 [L2]
+  Changes:   Converted to GGUF (Q8_0) by handy-computer.
+
 Qwen3-ASR 1.7B
   Original:  https://huggingface.co/Qwen/Qwen3-ASR-1.7B
   Download:  https://huggingface.co/handy-computer/Qwen3-ASR-1.7B-gguf (revision 92282af), Qwen3-ASR-1.7B-Q8_0.gguf
@@ -95,6 +101,12 @@ Silero VAD
   License:   MIT License [L5]
   Changes:   Converted to GGUF (F32) by handy-computer.
 
+Nemotron 3 (Sprechererkennung)
+  Original:  https://huggingface.co/nvidia/Nemotron-3-Diarization
+  Download:  https://huggingface.co/handy-computer/Nemotron-3-Diarization-gguf (revision dfb4385), Nemotron-3-Diarization-Q8_0.gguf
+  License:   OpenMDW License Agreement 1.1 [L6]
+  Changes:   Converted to GGUF (Q8_0) by handy-computer.
+
 Sortformer (Sprechererkennung)
   Original:  https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2.1
   Download:  https://huggingface.co/handy-computer/diar_streaming_sortformer_4spk-v2.1-gguf (revision ae4afbb), diar_streaming_sortformer_4spk-v2.1-Q8_0.gguf
@@ -122,339 +134,393 @@ Gemma 4 E2B
 Compiled into Whisper Bird. Crates under MPL-2.0 are used unmodified; their
 source code is available at the crates.io address given next to them.
 
-adler2 2.0.1  0BSD OR MIT OR Apache-2.0  [L131]
-aec3 0.4.0  MIT OR BSD-3-Clause  [L126]
-aho-corasick 1.1.5  Unlicense OR MIT  [L137]
-alloc-no-stdlib 3.0.0  BSD-3-Clause  [L10]
-alloc-stdlib 0.3.0  BSD-3-Clause  [L11]
-anyhow 1.0.104  MIT OR Apache-2.0  [L131]
-arrayvec 0.7.8  MIT OR Apache-2.0  [L92]
-atomic-waker 1.1.2  Apache-2.0 OR MIT  [L14] [L131]
+adler2 2.0.1  0BSD OR MIT OR Apache-2.0  [L167]
+aec3 0.4.0  MIT OR BSD-3-Clause  [L162]
+aho-corasick 1.1.5  Unlicense OR MIT  [L173]
+alloc-no-stdlib 3.0.0  BSD-3-Clause  [L12]
+alloc-stdlib 0.3.0  BSD-3-Clause  [L13]
+anyhow 1.0.104  MIT OR Apache-2.0  [L167]
+arrayvec 0.7.8  MIT OR Apache-2.0  [L126]
+atomic-waker 1.1.2  Apache-2.0 OR MIT  [L38] [L167]
 audio-codec-algorithms 0.8.1  0BSD OR Apache-2.0  [L2]
-audioadapter 5.0.0  MIT OR Apache-2.0  [L86]
-audioadapter-buffers 5.2.0  MIT OR Apache-2.0  [L86]
-audioadapter-sample 5.2.0  MIT OR Apache-2.0  [L86]
-auto-launch 0.6.0  MIT  [L118]
-base64 0.22.1  MIT OR Apache-2.0  [L136]
-base64 0.23.1  MIT OR Apache-2.0  [L144]
-bit-set 0.8.0  Apache-2.0 OR MIT  [L82]
-bit-vec 0.8.0  Apache-2.0 OR MIT  [L82]
-bitflags 1.3.2  MIT OR Apache-2.0  [L25]
-bitflags 2.13.2  MIT OR Apache-2.0  [L25]
-block-buffer 0.10.4  MIT OR Apache-2.0  [L64]
-brotli 9.1.1  BSD-3-Clause AND MIT  [L10] [L16]
-brotli-decompressor 6.2.0  BSD-3-Clause OR MIT  [L126]
-bumpalo 3.20.3  MIT OR Apache-2.0  [L71]
-bytemuck 1.25.2  Zlib OR Apache-2.0 OR MIT  [L107]
-byteorder 1.5.0  Unlicense OR MIT  [L137]
-byteorder-lite 0.1.0  Unlicense OR MIT  [L137]
-bytes 1.12.1  MIT  [L61]
-camino 1.2.6  MIT OR Apache-2.0  [L131]
-cargo_metadata 0.19.2  MIT  [L131]
-cargo-platform 0.1.9  MIT OR Apache-2.0  [L131]
-cfb 0.14.0  MIT  [L102]
-cfg-if 1.0.5  MIT OR Apache-2.0  [L21]
-chrono 0.4.45  MIT OR Apache-2.0  [L126]
-cookie 0.18.2  MIT OR Apache-2.0  [L57]
-core_detect 1.0.0  MIT OR Apache-2.0  [L60]
-cpufeatures 0.2.17  MIT OR Apache-2.0  [L77]
-crc32fast 1.5.3  MIT OR Apache-2.0  [L105]
-crossbeam-channel 0.5.17  MIT OR Apache-2.0  [L143]
-crossbeam-utils 0.8.23  MIT OR Apache-2.0  [L143]
-crypto-common 0.1.7  MIT OR Apache-2.0  [L78]
-cssparser 0.37.0  MPL-2.0  [L148]  https://crates.io/crates/cssparser/0.37.0
-cssparser-macros 0.7.1  MPL-2.0  [L148]  https://crates.io/crates/cssparser-macros/0.7.1
-ctor 1.0.13  Apache-2.0 OR MIT  [L131]
-darling 0.24.1  MIT  [L103]
-darling_core 0.24.1  MIT  [L103]
-darling_macro 0.24.1  MIT  [L103]
-dasp_sample 0.11.0  MIT OR Apache-2.0  [L126]
-deranged 0.5.9  MIT OR Apache-2.0  [L84]
-derive_more 2.1.1  MIT  [L139]
-derive_more-impl 2.1.1  MIT  [L139]
-digest 0.10.7  MIT OR Apache-2.0  [L52]
-dirs 7.0.0  MIT OR Apache-2.0  [L65]
-dirs-sys 0.5.0  MIT OR Apache-2.0  [L65]
-displaydoc 0.2.7  MIT OR Apache-2.0  [L131]
-dom_query 0.28.0  MIT  [L120]
-dpi 0.1.2  Apache-2.0 AND MIT  [L8] [L126]
-dtoa 1.0.11  MIT OR Apache-2.0  [L131]
-dtoa-short 0.3.5  MPL-2.0  [L148]  https://crates.io/crates/dtoa-short/0.3.5
+audioadapter 5.0.0  MIT OR Apache-2.0  [L120]
+audioadapter-buffers 5.2.0  MIT OR Apache-2.0  [L120]
+audioadapter-sample 5.2.0  MIT OR Apache-2.0  [L120]
+auto-launch 0.6.0  MIT  [L153]
+base64 0.21.7  MIT OR Apache-2.0  [L172]
+base64 0.22.1  MIT OR Apache-2.0  [L172]
+base64 0.23.1  MIT OR Apache-2.0  [L182]
+bit-set 0.8.0  Apache-2.0 OR MIT  [L114]
+bit-vec 0.8.0  Apache-2.0 OR MIT  [L114]
+bitflags 1.3.2  MIT OR Apache-2.0  [L50]
+bitflags 2.13.2  MIT OR Apache-2.0  [L50]
+block-buffer 0.10.4  MIT OR Apache-2.0  [L92]
+block2 0.6.2  MIT  [L162]
+brotli 9.1.1  BSD-3-Clause AND MIT  [L12] [L40]
+brotli-decompressor 6.2.0  BSD-3-Clause OR MIT  [L162]
+bumpalo 3.20.3  MIT OR Apache-2.0  [L100]
+bytemuck 1.25.2  Zlib OR Apache-2.0 OR MIT  [L141]
+byteorder 1.5.0  Unlicense OR MIT  [L173]
+byteorder-lite 0.1.0  Unlicense OR MIT  [L173]
+bytes 1.12.1  MIT  [L89]
+camino 1.2.6  MIT OR Apache-2.0  [L167]
+cargo_metadata 0.19.2  MIT  [L167]
+cargo-platform 0.1.9  MIT OR Apache-2.0  [L167]
+cfb 0.14.0  MIT  [L136]
+cfg-if 1.0.5  MIT OR Apache-2.0  [L45]
+chrono 0.4.45  MIT OR Apache-2.0  [L162]
+cookie 0.18.2  MIT OR Apache-2.0  [L83]
+core_detect 1.0.0  MIT OR Apache-2.0  [L88]
+core-foundation 0.9.4  MIT OR Apache-2.0  [L41]
+core-foundation 0.10.1  MIT OR Apache-2.0  [L41]
+core-foundation-sys 0.8.7  MIT OR Apache-2.0  [L41]
+core-graphics 0.25.0  MIT OR Apache-2.0  [L41]
+core-graphics-types 0.2.0  MIT OR Apache-2.0  [L41]
+coreaudio-rs 0.14.2  MIT OR Apache-2.0  [L57]
+cpufeatures 0.2.17  MIT OR Apache-2.0  [L108]
+crc32fast 1.5.3  MIT OR Apache-2.0  [L139]
+crossbeam-channel 0.5.17  MIT OR Apache-2.0  [L181]
+crossbeam-utils 0.8.23  MIT OR Apache-2.0  [L181]
+crypto-common 0.1.7  MIT OR Apache-2.0  [L110]
+cssparser 0.37.0  MPL-2.0  [L187]  https://crates.io/crates/cssparser/0.37.0
+cssparser-macros 0.7.1  MPL-2.0  [L187]  https://crates.io/crates/cssparser-macros/0.7.1
+ctor 1.0.13  Apache-2.0 OR MIT  [L167]
+darling 0.24.1  MIT  [L137]
+darling_core 0.24.1  MIT  [L137]
+darling_macro 0.24.1  MIT  [L137]
+dasp_sample 0.11.0  MIT OR Apache-2.0  [L162]
+deranged 0.5.9  MIT OR Apache-2.0  [L117]
+derive_more 2.1.1  MIT  [L177]
+derive_more-impl 2.1.1  MIT  [L177]
+digest 0.10.7  MIT OR Apache-2.0  [L78]
+dirs 6.0.0  MIT OR Apache-2.0  [L93]
+dirs 7.0.0  MIT OR Apache-2.0  [L93]
+dirs-sys 0.5.0  MIT OR Apache-2.0  [L93]
+dispatch2 0.3.1  Zlib OR Apache-2.0 OR MIT  [L162]
+displaydoc 0.2.7  MIT OR Apache-2.0  [L167]
+dom_query 0.28.0  MIT  [L155]
+dpi 0.1.2  Apache-2.0 AND MIT  [L10] [L162]
+dtoa 1.0.11  MIT OR Apache-2.0  [L167]
+dtoa-short 0.3.5  MPL-2.0  [L187]  https://crates.io/crates/dtoa-short/0.3.5
 dunce 1.0.5  CC0-1.0 OR MIT-0 OR Apache-2.0  [L2]
-dyn-clone 1.0.20  MIT OR Apache-2.0  [L131]
-encoding_rs 0.8.42  (Apache-2.0 OR MIT) AND BSD-3-Clause  [L9] [L12] [L98]
-equivalent 1.0.3  Apache-2.0 OR MIT  [L49]
-erased-serde 0.4.11  MIT OR Apache-2.0  [L131]
-extended 0.1.0  MIT  [L96]
-fallible-iterator 0.3.0  MIT OR Apache-2.0  [L38]
-fallible-streaming-iterator 0.1.9  MIT OR Apache-2.0  [L46]
-fastrand 2.5.0  Apache-2.0 OR MIT  [L131]
-fdeflate 0.3.7  MIT OR Apache-2.0  [L130]
-fern 0.7.1  MIT  [L29]
-flate2 1.1.10  MIT OR Apache-2.0  [L30]
-fnv 1.0.7  Apache-2.0  OR  MIT  [L53]
-foldhash 0.1.5  Zlib  [L152]
-foldhash 0.2.0  Zlib  [L152]
-form_urlencoded 1.2.2  MIT OR Apache-2.0  [L19]
-futures-channel 0.3.34  MIT OR Apache-2.0  [L42]
-futures-core 0.3.34  MIT OR Apache-2.0  [L42]
-futures-macro 0.3.34  MIT OR Apache-2.0  [L42]
-futures-sink 0.3.34  MIT OR Apache-2.0  [L42]
-futures-task 0.3.34  MIT OR Apache-2.0  [L42]
-futures-util 0.3.34  MIT OR Apache-2.0  [L42]
-generic-array 0.14.7  MIT  [L146]
-getrandom 0.2.17  MIT  [L159]
-getrandom 0.3.4  MIT OR Apache-2.0  [L67]
-getrandom 0.4.3  MIT OR Apache-2.0  [L69]
-glob 0.3.4  MIT OR Apache-2.0  [L25]
-h2 0.4.20  MIT  [L58]
+dyn-clone 1.0.20  MIT OR Apache-2.0  [L167]
+embed_plist 1.2.2  MIT OR Apache-2.0  [L146]
+encoding_rs 0.8.42  (Apache-2.0 OR MIT) AND BSD-3-Clause  [L11] [L14] [L132]
+equivalent 1.0.3  Apache-2.0 OR MIT  [L75]
+erased-serde 0.4.11  MIT OR Apache-2.0  [L167]
+errno 0.3.14  MIT OR Apache-2.0  [L47]
+extended 0.1.0  MIT  [L130]
+fallible-iterator 0.3.0  MIT OR Apache-2.0  [L64]
+fallible-streaming-iterator 0.1.9  MIT OR Apache-2.0  [L72]
+fastrand 2.5.0  Apache-2.0 OR MIT  [L167]
+fdeflate 0.3.7  MIT OR Apache-2.0  [L166]
+fern 0.7.1  MIT  [L54]
+flate2 1.1.10  MIT OR Apache-2.0  [L55]
+fnv 1.0.7  Apache-2.0  OR  MIT  [L79]
+foldhash 0.1.5  Zlib  [L191]
+foldhash 0.2.0  Zlib  [L191]
+foreign-types 0.5.0  MIT OR Apache-2.0  [L84]
+foreign-types-macros 0.2.4  MIT OR Apache-2.0  [L84]
+foreign-types-shared 0.3.1  MIT OR Apache-2.0  [L84]
+form_urlencoded 1.2.2  MIT OR Apache-2.0  [L43]
+futures-channel 0.3.34  MIT OR Apache-2.0  [L68]
+futures-core 0.3.34  MIT OR Apache-2.0  [L68]
+futures-io 0.3.34  MIT OR Apache-2.0  [L68]
+futures-macro 0.3.34  MIT OR Apache-2.0  [L68]
+futures-sink 0.3.34  MIT OR Apache-2.0  [L68]
+futures-task 0.3.34  MIT OR Apache-2.0  [L68]
+futures-util 0.3.34  MIT OR Apache-2.0  [L68]
+generic-array 0.14.7  MIT  [L185]
+getrandom 0.2.17  MIT OR Apache-2.0  [L95]
+getrandom 0.3.4  MIT OR Apache-2.0  [L96]
+getrandom 0.4.3  MIT OR Apache-2.0  [L98]
+glob 0.3.4  MIT OR Apache-2.0  [L50]
+h2 0.4.20  MIT  [L85]
 handy-cpal 0.18.2  Apache-2.0  [L2]
-handy-keys 0.3.4  MIT  [L125]
-handy-recorder 0.1.0  MIT  [L125]
-hashbrown 0.15.5  MIT OR Apache-2.0  [L43]
-hashbrown 0.17.1  MIT OR Apache-2.0  [L43]
-hashlink 0.10.0  MIT OR Apache-2.0  [L147]
-heck 0.5.0  MIT OR Apache-2.0  [L36]
-hex 0.4.3  MIT OR Apache-2.0  [L18]
+handy-keys 0.3.4  MIT  [L161]
+handy-recorder 0.1.0  MIT  [L161]
+hashbrown 0.15.5  MIT OR Apache-2.0  [L69]
+hashbrown 0.17.1  MIT OR Apache-2.0  [L69]
+hashlink 0.10.0  MIT OR Apache-2.0  [L186]
+heck 0.5.0  MIT OR Apache-2.0  [L62]
+hex 0.4.3  MIT OR Apache-2.0  [L42]
 hound 3.5.1  Apache-2.0  [L2]
-html5ever 0.39.0  MIT OR Apache-2.0  [L27]
-http 1.5.0  MIT OR Apache-2.0  [L59]
-http-body 1.1.0  MIT  [L75]
-http-body-util 0.1.5  MIT  [L75]
-httparse 1.10.1  MIT OR Apache-2.0  [L41]
-hyper 1.12.0  MIT  [L31]
-hyper-tls 0.6.0  MIT OR Apache-2.0  [L56]
-hyper-util 0.1.21  MIT  [L83]
-ico 0.6.0  MIT  [L104]
-icu_collections 2.4.0  Unicode-3.0  [L151]
-icu_locale_core 2.4.0  Unicode-3.0  [L151]
-icu_normalizer 2.4.0  Unicode-3.0  [L151]
-icu_normalizer_data 2.4.0  Unicode-3.0  [L151]
-icu_properties 2.4.0  Unicode-3.0  [L151]
-icu_properties_data 2.4.0  Unicode-3.0  [L151]
-icu_provider 2.4.0  Unicode-3.0  [L151]
-ident_case 1.0.1  MIT OR Apache-2.0  [L130]
-idna 1.1.0  MIT OR Apache-2.0  [L20]
-idna_adapter 1.2.2  Apache-2.0 OR MIT  [L91]
-image 0.25.10  MIT OR Apache-2.0  [L130]
-indexmap 2.14.2  Apache-2.0 OR MIT  [L48]
-infer 0.22.0  MIT  [L106]
-ipnet 2.12.2  MIT OR Apache-2.0  [L95]
-itoa 1.0.18  MIT OR Apache-2.0  [L131]
-json-patch 4.2.0  MIT OR Apache-2.0  [L101]
-jsonptr 0.7.1  MIT OR Apache-2.0  [L117]
-keyboard-types 0.8.3  MIT OR Apache-2.0  [L54]
-lazy_static 1.5.1  MIT OR Apache-2.0  [L131]
-libc 0.2.191  MIT OR Apache-2.0  [L90]
-libsqlite3-sys 0.35.0  MIT  [L28]
-litemap 0.8.3  Unicode-3.0  [L151]
-lock_api 0.4.14  MIT OR Apache-2.0  [L45]
-log 0.4.34  MIT OR Apache-2.0  [L25]
-markup5ever 0.39.0  MIT OR Apache-2.0  [L27]
-memchr 2.8.3  Unlicense OR MIT  [L137]
-mime 0.3.17  MIT OR Apache-2.0  [L24]
-miniz_oxide 0.8.9  MIT OR Zlib OR Apache-2.0  [L129]
-miniz_oxide 0.9.1  MIT OR Zlib OR Apache-2.0  [L129]
-mio 1.2.4  MIT  [L22]
-moxcms 0.8.1  BSD-3-Clause OR Apache-2.0  [L7]
-muda 0.20.0  Apache-2.0 OR MIT  [L119]
-multiversion_no_op 1.0.0  Apache-2.0 OR MIT  [L98]
-native-tls 0.2.18  MIT OR Apache-2.0  [L47]
-new_debug_unreachable 1.0.6  MIT  [L34]
-num-complex 0.4.6  MIT OR Apache-2.0  [L25]
-num-conv 0.2.2  MIT OR Apache-2.0  [L88]
-num-integer 0.1.47  MIT OR Apache-2.0  [L25]
-num-traits 0.2.19  MIT OR Apache-2.0  [L25]
-once_cell 1.21.4  MIT OR Apache-2.0  [L131]
-open 5.4.5  MIT  [L145]
-option-ext 0.2.0  MPL-2.0  [L149]  https://crates.io/crates/option-ext/0.2.0
-os_info 3.15.0  MIT  [L142]
-parking_lot 0.12.5  MIT OR Apache-2.0  [L45]
-parking_lot_core 0.9.12  MIT OR Apache-2.0  [L45]
-percent-encoding 2.3.2  MIT OR Apache-2.0  [L20]
-phf 0.13.1  MIT  [L135]
-phf_generator 0.13.1  MIT  [L135]
-phf_macros 0.13.1  MIT  [L135]
-phf_shared 0.13.1  MIT  [L135]
-pin-project-lite 0.2.17  Apache-2.0 OR MIT  [L131]
-plist 1.10.3  MIT  [L33]
-png 0.18.1  MIT OR Apache-2.0  [L39]
-potential_utf 0.1.6  Unicode-3.0  [L151]
-powerfmt 0.2.1  MIT OR Apache-2.0  [L81]
-precomputed-hash 0.1.1  MIT  [L100]
-primal-check 0.3.4  MIT OR Apache-2.0  [L23]
-proc-macro2 1.0.107  MIT OR Apache-2.0  [L131]
-pxfm 0.1.30  BSD-3-Clause OR Apache-2.0  [L7]
-quick-xml 0.42.0  MIT  [L140]
-quote 1.0.47  MIT OR Apache-2.0  [L131]
-raw-window-handle 0.6.2  MIT OR Apache-2.0 OR Zlib  [L109]
-realfft 3.5.1  MIT  [L111]
-regex 1.13.1  MIT OR Apache-2.0  [L25]
-regex-automata 0.4.18  MIT OR Apache-2.0  [L25]
-regex-syntax 0.8.11  MIT OR Apache-2.0  [L25]
-reqwest 0.12.28  MIT OR Apache-2.0  [L51]
-rfd 0.16.1  MIT  [L116]
-ring 0.17.14  ISC AND Apache-2.0 AND MIT  [L160]
-rtrb 0.4.1  MIT OR Apache-2.0  [L131]
-rubato 5.0.0  MIT OR Apache-2.0  [L76]
-rusqlite 0.37.0  MIT  [L28]
-rustc-hash 2.1.3  Apache-2.0 OR MIT  [L131]
-rustfft 6.4.1  MIT OR Apache-2.0  [L37]
-rustls-pki-types 1.15.1  MIT OR Apache-2.0  [L80]
+html5ever 0.39.0  MIT OR Apache-2.0  [L52]
+http 1.5.0  MIT OR Apache-2.0  [L86]
+http-body 1.1.0  MIT  [L105]
+http-body-util 0.1.5  MIT  [L105]
+httparse 1.10.1  MIT OR Apache-2.0  [L67]
+hyper 1.12.0  MIT  [L56]
+hyper-tls 0.6.0  MIT OR Apache-2.0  [L82]
+hyper-util 0.1.21  MIT  [L116]
+iana-time-zone 0.1.65  MIT OR Apache-2.0  [L106]
+ico 0.6.0  MIT  [L138]
+icu_collections 2.4.0  Unicode-3.0  [L190]
+icu_locale_core 2.4.0  Unicode-3.0  [L190]
+icu_normalizer 2.4.0  Unicode-3.0  [L190]
+icu_normalizer_data 2.4.0  Unicode-3.0  [L190]
+icu_properties 2.4.0  Unicode-3.0  [L190]
+icu_properties_data 2.4.0  Unicode-3.0  [L190]
+icu_provider 2.4.0  Unicode-3.0  [L190]
+ident_case 1.0.1  MIT OR Apache-2.0  [L166]
+idna 1.1.0  MIT OR Apache-2.0  [L44]
+idna_adapter 1.2.2  Apache-2.0 OR MIT  [L125]
+image 0.25.10  MIT OR Apache-2.0  [L166]
+indexmap 2.14.2  Apache-2.0 OR MIT  [L74]
+infer 0.22.0  MIT  [L140]
+ipnet 2.12.2  MIT OR Apache-2.0  [L129]
+itoa 1.0.18  MIT OR Apache-2.0  [L167]
+json-patch 4.2.0  MIT OR Apache-2.0  [L135]
+jsonptr 0.7.1  MIT OR Apache-2.0  [L152]
+keyboard-types 0.8.3  MIT OR Apache-2.0  [L80]
+lazy_static 1.5.1  MIT OR Apache-2.0  [L167]
+libc 0.2.191  MIT OR Apache-2.0  [L124]
+libsqlite3-sys 0.35.0  MIT  [L53]
+litemap 0.8.3  Unicode-3.0  [L190]
+lock_api 0.4.14  MIT OR Apache-2.0  [L71]
+log 0.4.34  MIT OR Apache-2.0  [L50]
+mach2 0.6.0  BSD-2-Clause OR MIT OR Apache-2.0  [L101]
+markup5ever 0.39.0  MIT OR Apache-2.0  [L52]
+memchr 2.8.3  Unlicense OR MIT  [L173]
+mime 0.3.17  MIT OR Apache-2.0  [L49]
+mime_guess 2.0.5  MIT  [L184]
+miniz_oxide 0.8.9  MIT OR Zlib OR Apache-2.0  [L165]
+miniz_oxide 0.9.1  MIT OR Zlib OR Apache-2.0  [L165]
+mio 1.2.4  MIT  [L46]
+moxcms 0.8.1  BSD-3-Clause OR Apache-2.0  [L9]
+muda 0.20.0  Apache-2.0 OR MIT  [L154]
+multiversion_no_op 1.0.0  Apache-2.0 OR MIT  [L132]
+native-tls 0.2.18  MIT OR Apache-2.0  [L73]
+new_debug_unreachable 1.0.6  MIT  [L59]
+nix 0.31.3  MIT  [L174]
+num_threads 0.1.8  MIT OR Apache-2.0  [L109]
+num-complex 0.4.6  MIT OR Apache-2.0  [L50]
+num-conv 0.2.2  MIT OR Apache-2.0  [L122]
+num-integer 0.1.47  MIT OR Apache-2.0  [L50]
+num-traits 0.2.19  MIT OR Apache-2.0  [L50]
+objc2 0.6.5  MIT  [L162]
+objc2-app-kit 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-audio-toolbox 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-av-foundation 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-cloud-kit 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-core-audio 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-core-audio-types 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-core-data 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-core-foundation 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-core-graphics 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-core-image 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-core-text 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-core-video 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-encode 4.1.0  MIT  [L162]
+objc2-exception-helper 0.1.1  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-foundation 0.3.2  MIT  [L162]
+objc2-metal 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-quartz-core 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-security 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-service-management 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+objc2-web-kit 0.3.2  Zlib OR Apache-2.0 OR MIT  [L162]
+once_cell 1.21.4  MIT OR Apache-2.0  [L167]
+open 5.4.5  MIT  [L183]
+option-ext 0.2.0  MPL-2.0  [L188]  https://crates.io/crates/option-ext/0.2.0
+os_info 3.15.0  MIT  [L180]
+parking_lot 0.12.5  MIT OR Apache-2.0  [L71]
+parking_lot_core 0.9.12  MIT OR Apache-2.0  [L71]
+pastey 0.2.3  MIT OR Apache-2.0  [L167]
+percent-encoding 2.3.2  MIT OR Apache-2.0  [L44]
+phf 0.13.1  MIT  [L171]
+phf_generator 0.13.1  MIT  [L171]
+phf_macros 0.13.1  MIT  [L171]
+phf_shared 0.13.1  MIT  [L171]
+pin-project-lite 0.2.17  Apache-2.0 OR MIT  [L167]
+plist 1.10.3  MIT  [L58]
+png 0.18.1  MIT OR Apache-2.0  [L65]
+potential_utf 0.1.6  Unicode-3.0  [L190]
+powerfmt 0.2.1  MIT OR Apache-2.0  [L113]
+precomputed-hash 0.1.1  MIT  [L134]
+primal-check 0.3.4  MIT OR Apache-2.0  [L48]
+proc-macro2 1.0.107  MIT OR Apache-2.0  [L167]
+pxfm 0.1.30  BSD-3-Clause OR Apache-2.0  [L9]
+quick-xml 0.42.0  MIT  [L178]
+quote 1.0.47  MIT OR Apache-2.0  [L167]
+raw-window-handle 0.6.2  MIT OR Apache-2.0 OR Zlib  [L143]
+realfft 3.5.1  MIT  [L145]
+regex 1.13.1  MIT OR Apache-2.0  [L50]
+regex-automata 0.4.18  MIT OR Apache-2.0  [L50]
+regex-syntax 0.8.11  MIT OR Apache-2.0  [L50]
+reqwest 0.12.28  MIT OR Apache-2.0  [L77]
+rfd 0.16.1  MIT  [L151]
+ring 0.17.14  Apache-2.0 AND ISC  [L7] [L2] [L15] [L16] [L18] [L19] [L20] [L21] [L22] [L23] [L24] [L25] [L26] [L27] [L28] [L29] [L30] [L31] [L32] [L33] [L34] [L35] [L36]
+rtrb 0.4.1  MIT OR Apache-2.0  [L167]
+rubato 5.0.0  MIT OR Apache-2.0  [L107]
+rusqlite 0.37.0  MIT  [L53]
+rustc-hash 2.1.3  Apache-2.0 OR MIT  [L167]
+rustfft 6.4.1  MIT OR Apache-2.0  [L63]
+rustix 1.1.6  Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT  [L167]
+rustls-pki-types 1.15.1  MIT OR Apache-2.0  [L112]
 ryu 1.0.23  Apache-2.0 OR BSL-1.0  [L2]
-same-file 1.0.6  Unlicense OR MIT  [L141]
-schannel 0.1.30  MIT  [L40]
-schemars 0.8.22  MIT  [L108]
-schemars_derive 0.8.22  MIT  [L13] [L108]
-scopeguard 1.2.0  MIT OR Apache-2.0  [L50]
-selectors 0.38.0  MPL-2.0  [L149]  https://crates.io/crates/selectors/0.38.0
-semver 1.0.28  MIT OR Apache-2.0  [L131]
-serde 1.0.229  MIT OR Apache-2.0  [L131]
-serde_core 1.0.229  MIT OR Apache-2.0  [L131]
-serde_derive 1.0.229  MIT OR Apache-2.0  [L131]
-serde_derive_internals 0.29.1  MIT OR Apache-2.0  [L131]
-serde_json 1.0.154  MIT OR Apache-2.0  [L131]
-serde_repr 0.1.21  MIT OR Apache-2.0  [L131]
-serde_spanned 1.1.2  MIT OR Apache-2.0  [L87]
-serde_urlencoded 0.7.1  MIT OR Apache-2.0  [L44]
-serde_with 3.24.0  MIT OR Apache-2.0  [L32]
-serde_with_macros 3.24.0  MIT OR Apache-2.0  [L32]
-serde-untagged 0.1.9  MIT OR Apache-2.0  [L131]
-serialize-to-javascript 0.1.2  MIT OR Apache-2.0  [L114]
-serialize-to-javascript-impl 0.1.2  MIT OR Apache-2.0  [L114]
-servo_arc 0.4.3  MIT OR Apache-2.0  [L131]
-sha2 0.10.9  MIT OR Apache-2.0  [L15]
-simd-adler32 0.3.10  MIT  [L128]
-simdutf8 0.1.5  MIT OR Apache-2.0  [L130]
-siphasher 1.0.4  MIT OR Apache-2.0  [L131]
-slab 0.4.12  MIT  [L70]
-smallvec 1.16.4  MIT OR Apache-2.0  [L62]
-socket2 0.6.5  MIT OR Apache-2.0  [L21]
-softbuffer 0.4.8  MIT OR Apache-2.0  [L97]
-stable_deref_trait 1.2.1  MIT OR Apache-2.0  [L55]
-strength_reduce 0.2.4  MIT OR Apache-2.0  [L37]
-string_cache 0.9.0  MIT OR Apache-2.0  [L17]
-strsim 0.11.1  MIT  [L138]
-symphonia 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia/0.5.5
-symphonia-bundle-flac 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-bundle-flac/0.5.5
-symphonia-bundle-mp3 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-bundle-mp3/0.5.5
-symphonia-codec-aac 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-codec-aac/0.5.5
-symphonia-codec-adpcm 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-codec-adpcm/0.5.5
-symphonia-codec-alac 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-codec-alac/0.5.5
-symphonia-codec-pcm 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-codec-pcm/0.5.5
-symphonia-codec-vorbis 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-codec-vorbis/0.5.5
-symphonia-core 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-core/0.5.5
-symphonia-format-caf 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-format-caf/0.5.5
-symphonia-format-isomp4 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-format-isomp4/0.5.5
-symphonia-format-mkv 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-format-mkv/0.5.5
-symphonia-format-ogg 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-format-ogg/0.5.5
-symphonia-format-riff 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-format-riff/0.5.5
-symphonia-metadata 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-metadata/0.5.5
-symphonia-utils-xiph 0.5.5  MPL-2.0  [L149]  https://crates.io/crates/symphonia-utils-xiph/0.5.5
-syn 2.0.119  MIT OR Apache-2.0  [L131]
-syn 3.0.9  MIT OR Apache-2.0  [L131]
+same-file 1.0.6  Unlicense OR MIT  [L179]
+schannel 0.1.30  MIT  [L66]
+schemars 0.8.22  MIT  [L142]
+schemars_derive 0.8.22  MIT  [L37] [L142]
+scopeguard 1.2.0  MIT OR Apache-2.0  [L76]
+security-framework 3.7.0  MIT OR Apache-2.0  [L176] [L192]
+security-framework-sys 2.17.0  MIT OR Apache-2.0  [L176]
+selectors 0.38.0  MPL-2.0  [L188]  https://crates.io/crates/selectors/0.38.0
+semver 1.0.28  MIT OR Apache-2.0  [L167]
+serde 1.0.229  MIT OR Apache-2.0  [L167]
+serde_core 1.0.229  MIT OR Apache-2.0  [L167]
+serde_derive 1.0.229  MIT OR Apache-2.0  [L167]
+serde_derive_internals 0.29.1  MIT OR Apache-2.0  [L167]
+serde_json 1.0.154  MIT OR Apache-2.0  [L167]
+serde_repr 0.1.21  MIT OR Apache-2.0  [L167]
+serde_spanned 1.1.2  MIT OR Apache-2.0  [L121]
+serde_urlencoded 0.7.1  MIT OR Apache-2.0  [L70]
+serde_with 3.24.0  MIT OR Apache-2.0  [L57]
+serde_with_macros 3.24.0  MIT OR Apache-2.0  [L57]
+serde-untagged 0.1.9  MIT OR Apache-2.0  [L167]
+serialize-to-javascript 0.1.2  MIT OR Apache-2.0  [L149]
+serialize-to-javascript-impl 0.1.2  MIT OR Apache-2.0  [L149]
+servo_arc 0.4.3  MIT OR Apache-2.0  [L167]
+sha2 0.10.9  MIT OR Apache-2.0  [L39]
+signal-hook-registry 1.4.8  MIT OR Apache-2.0  [L87]
+simd-adler32 0.3.10  MIT  [L164]
+simdutf8 0.1.5  MIT OR Apache-2.0  [L166]
+siphasher 1.0.4  MIT OR Apache-2.0  [L167]
+slab 0.4.12  MIT  [L99]
+smallvec 1.16.4  MIT OR Apache-2.0  [L90]
+smappservice-rs 0.1.3  MIT  [L159]
+socket2 0.6.5  MIT OR Apache-2.0  [L45]
+softbuffer 0.4.8  MIT OR Apache-2.0  [L131]
+stable_deref_trait 1.2.1  MIT OR Apache-2.0  [L81]
+strength_reduce 0.2.4  MIT OR Apache-2.0  [L63]
+string_cache 0.9.0  MIT OR Apache-2.0  [L41]
+strsim 0.11.1  MIT  [L175]
+swift-rs 1.0.9  MIT OR Apache-2.0  [L115]
+symphonia 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia/0.5.5
+symphonia-bundle-flac 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-bundle-flac/0.5.5
+symphonia-bundle-mp3 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-bundle-mp3/0.5.5
+symphonia-codec-aac 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-codec-aac/0.5.5
+symphonia-codec-adpcm 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-codec-adpcm/0.5.5
+symphonia-codec-alac 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-codec-alac/0.5.5
+symphonia-codec-pcm 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-codec-pcm/0.5.5
+symphonia-codec-vorbis 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-codec-vorbis/0.5.5
+symphonia-core 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-core/0.5.5
+symphonia-format-caf 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-format-caf/0.5.5
+symphonia-format-isomp4 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-format-isomp4/0.5.5
+symphonia-format-mkv 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-format-mkv/0.5.5
+symphonia-format-ogg 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-format-ogg/0.5.5
+symphonia-format-riff 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-format-riff/0.5.5
+symphonia-metadata 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-metadata/0.5.5
+symphonia-utils-xiph 0.5.5  MPL-2.0  [L188]  https://crates.io/crates/symphonia-utils-xiph/0.5.5
+syn 2.0.119  MIT OR Apache-2.0  [L167]
+syn 3.0.9  MIT OR Apache-2.0  [L167]
 sync_wrapper 1.0.2  Apache-2.0  [L2]
-synstructure 0.14.0  MIT  [L94]
-tao 0.37.2  Apache-2.0  [L8]
-tauri 2.12.5  Apache-2.0 OR MIT  [L99]
-tauri-codegen 2.7.4  Apache-2.0 OR MIT  [L99]
-tauri-macros 2.7.4  Apache-2.0 OR MIT  [L99]
-tauri-plugin-autostart 2.7.0  Apache-2.0 OR MIT  [L126]
-tauri-plugin-dialog 2.8.3  Apache-2.0 OR MIT  [L126]
-tauri-plugin-fs 2.7.1  Apache-2.0 OR MIT  [L126]
-tauri-plugin-log 2.10.1  Apache-2.0 OR MIT  [L126]
-tauri-plugin-opener 2.7.2  Apache-2.0 OR MIT  [L126]
-tauri-plugin-single-instance 2.5.4  Apache-2.0 OR MIT  [L126]
-tauri-runtime 2.12.2  Apache-2.0 OR MIT  [L99]
-tauri-runtime-wry 2.12.3  Apache-2.0 OR MIT  [L99]
-tauri-utils 2.10.2  Apache-2.0 OR MIT  [L99]
-tendril 0.5.1  MIT OR Apache-2.0  [L35]
-thiserror 2.0.21  MIT OR Apache-2.0  [L131]
-thiserror-impl 2.0.21  MIT OR Apache-2.0  [L131]
-time 0.3.55  MIT OR Apache-2.0  [L89]
-time-core 0.1.9  MIT OR Apache-2.0  [L89]
-time-macros 0.2.32  MIT OR Apache-2.0  [L89]
-tinystr 0.8.5  Unicode-3.0  [L151]
-tokio 1.54.1  MIT  [L127]
-tokio-macros 2.7.2  MIT  [L110]
-tokio-native-tls 0.3.1  MIT  [L72]
-tokio-util 0.7.20  MIT  [L127]
-toml 1.1.8+spec-1.1.0  MIT OR Apache-2.0  [L87]
-toml_datetime 1.1.2+spec-1.1.0  MIT OR Apache-2.0  [L87]
-toml_parser 1.1.5+spec-1.1.0  MIT OR Apache-2.0  [L87]
-toml_writer 1.1.3+spec-1.1.0  MIT OR Apache-2.0  [L87]
-tower 0.5.3  MIT  [L73]
-tower-http 0.6.11  MIT  [L74]
-tower-layer 0.3.3  MIT  [L73]
-tower-service 0.3.3  MIT  [L73]
-tracing 0.1.44  MIT  [L72]
-tracing-attributes 0.1.31  MIT  [L72]
-tracing-core 0.1.36  MIT  [L72] [L132]
-transcribe-cpp 0.4.1  MIT  [L124]
-transcribe-cpp-sys 0.4.1  MIT  [L93] [L5] [L122] [L124] [L153]
-transpose 0.2.3  MIT OR Apache-2.0  [L79]
-tray-icon 0.25.1  MIT OR Apache-2.0  [L119]
-try-lock 0.2.5  MIT  [L66]
-typeid 1.0.3  MIT OR Apache-2.0  [L131]
-typenum 1.20.1  MIT OR Apache-2.0  [L134]
-unicode-ident 1.0.27  (MIT OR Apache-2.0) AND Unicode-3.0  [L131] [L150]
-unicode-segmentation 1.13.3  MIT OR Apache-2.0  [L36]
-untrusted 0.9.0  ISC  [L161]
-url 2.5.8  MIT OR Apache-2.0  [L20]
-urlpattern 0.6.0  MIT  [L115]
-utf8_iter 1.0.4  Apache-2.0 OR MIT  [L98]
-uuid 1.29.0  Apache-2.0 OR MIT  [L26]
-visibility 0.1.1  Zlib OR MIT OR Apache-2.0  [L123]
-walkdir 2.5.0  Unlicense OR MIT  [L137]
-want 0.3.2  MIT  [L63]
-web_atoms 0.2.6  MIT OR Apache-2.0  [L27]
-web-time 1.1.0  MIT OR Apache-2.0  [L121]
-webview2-com 0.39.1  MIT  [L126]
-webview2-com-macros 0.8.1  MIT  [L126]
-webview2-com-sys 0.39.1  MIT  [L126]
-winapi-util 0.1.11  Unlicense OR MIT  [L141]
-window-vibrancy 0.8.1  Apache-2.0 OR MIT  [L112]
-windowfunctions 0.1.1  MIT  [L85]
-windows 0.58.0  MIT OR Apache-2.0  [L126]
-windows 0.62.2  MIT OR Apache-2.0  [L126]
-windows_x86_64_msvc 0.52.6  MIT OR Apache-2.0  [L126]
-windows_x86_64_msvc 0.53.1  MIT OR Apache-2.0  [L126]
-windows-collections 0.3.2  MIT OR Apache-2.0  [L126]
-windows-core 0.58.0  MIT OR Apache-2.0  [L126]
-windows-core 0.62.2  MIT OR Apache-2.0  [L126]
-windows-future 0.3.2  MIT OR Apache-2.0  [L126]
-windows-implement 0.58.0  MIT OR Apache-2.0  [L126]
-windows-implement 0.60.2  MIT OR Apache-2.0  [L126]
-windows-interface 0.58.0  MIT OR Apache-2.0  [L126]
-windows-interface 0.59.3  MIT OR Apache-2.0  [L126]
-windows-link 0.2.1  MIT OR Apache-2.0  [L126]
-windows-numerics 0.3.1  MIT OR Apache-2.0  [L126]
-windows-registry 0.6.1  MIT OR Apache-2.0  [L126]
-windows-result 0.2.0  MIT OR Apache-2.0  [L126]
-windows-result 0.4.1  MIT OR Apache-2.0  [L126]
-windows-strings 0.1.0  MIT OR Apache-2.0  [L126]
-windows-strings 0.5.1  MIT OR Apache-2.0  [L126]
-windows-sys 0.52.0  MIT OR Apache-2.0  [L126]
-windows-sys 0.60.2  MIT OR Apache-2.0  [L126]
-windows-sys 0.61.2  MIT OR Apache-2.0  [L126]
-windows-targets 0.52.6  MIT OR Apache-2.0  [L126]
-windows-targets 0.53.5  MIT OR Apache-2.0  [L126]
-windows-threading 0.2.1  MIT OR Apache-2.0  [L126]
-windows-version 0.1.7  MIT OR Apache-2.0  [L126]
-winnow 1.0.4  MIT  [L131]
-writeable 0.6.4  Unicode-3.0  [L151]
-wry 0.57.1  Apache-2.0 OR MIT  [L113]
-yoke 0.8.4  Unicode-3.0  [L151]
-yoke-derive 0.8.4  Unicode-3.0  [L151]
-zerofrom 0.1.8  Unicode-3.0  [L151]
-zerofrom-derive 0.1.8  Unicode-3.0  [L151]
-zeroize 1.9.1  Apache-2.0 OR MIT  [L68]
-zerotrie 0.2.5  Unicode-3.0  [L151]
-zerovec 0.11.9  Unicode-3.0  [L151]
-zerovec-derive 0.11.7  Unicode-3.0  [L151]
-zip 2.6.1  MIT  [L133]
-zmij 1.0.23  MIT  [L131]
-zopfli 0.8.4  Apache-2.0  [L6]
+synstructure 0.14.0  MIT  [L128]
+system-configuration 0.7.0  MIT OR Apache-2.0  [L118]
+system-configuration-sys 0.6.0  MIT OR Apache-2.0  [L118]
+tao 0.37.2  Apache-2.0  [L10]
+tauri 2.12.5  Apache-2.0 OR MIT  [L133]
+tauri-codegen 2.7.4  Apache-2.0 OR MIT  [L133]
+tauri-macros 2.7.4  Apache-2.0 OR MIT  [L133]
+tauri-nspanel 2.1.1  MIT OR Apache-2.0  [L162]
+tauri-plugin-autostart 2.7.0  Apache-2.0 OR MIT  [L162]
+tauri-plugin-dialog 2.8.3  Apache-2.0 OR MIT  [L162]
+tauri-plugin-fs 2.7.1  Apache-2.0 OR MIT  [L162]
+tauri-plugin-log 2.10.1  Apache-2.0 OR MIT  [L162]
+tauri-plugin-opener 2.7.2  Apache-2.0 OR MIT  [L162]
+tauri-plugin-single-instance 2.5.4  Apache-2.0 OR MIT  [L162]
+tauri-runtime 2.12.2  Apache-2.0 OR MIT  [L133]
+tauri-runtime-wry 2.12.3  Apache-2.0 OR MIT  [L133]
+tauri-utils 2.10.2  Apache-2.0 OR MIT  [L133]
+tempfile 3.27.0  MIT OR Apache-2.0  [L61]
+tendril 0.5.1  MIT OR Apache-2.0  [L60]
+thiserror 2.0.21  MIT OR Apache-2.0  [L167]
+thiserror-impl 2.0.21  MIT OR Apache-2.0  [L167]
+time 0.3.55  MIT OR Apache-2.0  [L123]
+time-core 0.1.9  MIT OR Apache-2.0  [L123]
+time-macros 0.2.32  MIT OR Apache-2.0  [L123]
+tinystr 0.8.5  Unicode-3.0  [L190]
+tokio 1.54.1  MIT  [L163]
+tokio-macros 2.7.2  MIT  [L144]
+tokio-native-tls 0.3.1  MIT  [L102]
+tokio-util 0.7.20  MIT  [L163]
+toml 1.1.8+spec-1.1.0  MIT OR Apache-2.0  [L121]
+toml_datetime 1.1.2+spec-1.1.0  MIT OR Apache-2.0  [L121]
+toml_parser 1.1.5+spec-1.1.0  MIT OR Apache-2.0  [L121]
+toml_writer 1.1.3+spec-1.1.0  MIT OR Apache-2.0  [L121]
+tower 0.5.3  MIT  [L103]
+tower-http 0.6.11  MIT  [L104]
+tower-layer 0.3.3  MIT  [L103]
+tower-service 0.3.3  MIT  [L103]
+tracing 0.1.44  MIT  [L102]
+tracing-attributes 0.1.31  MIT  [L102]
+tracing-core 0.1.36  MIT  [L102] [L168]
+transcribe-cpp 0.6.0  MIT  [L160]
+transcribe-cpp-sys 0.6.0  MIT  [L127] [L5] [L157] [L160] [L193]
+transcribe-cpp-types 0.6.0  MIT  [L160]
+transpose 0.2.3  MIT OR Apache-2.0  [L111]
+tray-icon 0.25.1  MIT OR Apache-2.0  [L154]
+try-lock 0.2.5  MIT  [L94]
+typeid 1.0.3  MIT OR Apache-2.0  [L167]
+typenum 1.20.1  MIT OR Apache-2.0  [L170]
+unicase 2.10.0  MIT OR Apache-2.0  [L56]
+unicode-ident 1.0.27  (MIT OR Apache-2.0) AND Unicode-3.0  [L167] [L189]
+unicode-segmentation 1.13.3  MIT OR Apache-2.0  [L62]
+untrusted 0.9.0  ISC  [L17]
+url 2.5.8  MIT OR Apache-2.0  [L44]
+urlpattern 0.6.0  MIT  [L150]
+utf8_iter 1.0.4  Apache-2.0 OR MIT  [L132]
+uuid 1.29.0  Apache-2.0 OR MIT  [L51]
+visibility 0.1.1  Zlib OR MIT OR Apache-2.0  [L158]
+walkdir 2.5.0  Unlicense OR MIT  [L173]
+want 0.3.2  MIT  [L91]
+web_atoms 0.2.6  MIT OR Apache-2.0  [L52]
+web-time 1.1.0  MIT OR Apache-2.0  [L156]
+webview2-com 0.39.1  MIT  [L162]
+webview2-com-macros 0.8.1  MIT  [L162]
+webview2-com-sys 0.39.1  MIT  [L162]
+winapi-util 0.1.11  Unlicense OR MIT  [L179]
+window-vibrancy 0.8.1  Apache-2.0 OR MIT  [L147]
+windowfunctions 0.1.1  MIT  [L119]
+windows 0.58.0  MIT OR Apache-2.0  [L162]
+windows 0.62.2  MIT OR Apache-2.0  [L162]
+windows_x86_64_msvc 0.52.6  MIT OR Apache-2.0  [L162]
+windows_x86_64_msvc 0.53.1  MIT OR Apache-2.0  [L162]
+windows-collections 0.3.2  MIT OR Apache-2.0  [L162]
+windows-core 0.58.0  MIT OR Apache-2.0  [L162]
+windows-core 0.62.2  MIT OR Apache-2.0  [L162]
+windows-future 0.3.2  MIT OR Apache-2.0  [L162]
+windows-implement 0.58.0  MIT OR Apache-2.0  [L162]
+windows-implement 0.60.2  MIT OR Apache-2.0  [L162]
+windows-interface 0.58.0  MIT OR Apache-2.0  [L162]
+windows-interface 0.59.3  MIT OR Apache-2.0  [L162]
+windows-link 0.2.1  MIT OR Apache-2.0  [L162]
+windows-numerics 0.3.1  MIT OR Apache-2.0  [L162]
+windows-registry 0.6.1  MIT OR Apache-2.0  [L162]
+windows-result 0.2.0  MIT OR Apache-2.0  [L162]
+windows-result 0.4.1  MIT OR Apache-2.0  [L162]
+windows-strings 0.1.0  MIT OR Apache-2.0  [L162]
+windows-strings 0.5.1  MIT OR Apache-2.0  [L162]
+windows-sys 0.60.2  MIT OR Apache-2.0  [L162]
+windows-sys 0.61.2  MIT OR Apache-2.0  [L162]
+windows-targets 0.52.6  MIT OR Apache-2.0  [L162]
+windows-targets 0.53.5  MIT OR Apache-2.0  [L162]
+windows-threading 0.2.1  MIT OR Apache-2.0  [L162]
+windows-version 0.1.7  MIT OR Apache-2.0  [L162]
+winnow 1.0.4  MIT  [L167]
+writeable 0.6.4  Unicode-3.0  [L190]
+wry 0.57.1  Apache-2.0 OR MIT  [L148]
+yoke 0.8.4  Unicode-3.0  [L190]
+yoke-derive 0.8.4  Unicode-3.0  [L190]
+zerofrom 0.1.8  Unicode-3.0  [L190]
+zerofrom-derive 0.1.8  Unicode-3.0  [L190]
+zeroize 1.9.1  Apache-2.0 OR MIT  [L97]
+zerotrie 0.2.5  Unicode-3.0  [L190]
+zerovec 0.11.9  Unicode-3.0  [L190]
+zerovec-derive 0.11.7  Unicode-3.0  [L190]
+zip 2.6.1  MIT  [L169]
+zmij 1.0.23  MIT  [L167]
+zopfli 0.8.4  Apache-2.0  [L8]
 
 
 ==============================================================================
@@ -463,15 +529,15 @@ zopfli 0.8.4  Apache-2.0  [L6]
 
 Bundled into the user interface.
 
-@tauri-apps/api 2.12.4  Apache-2.0 OR MIT  [L99]
-@tauri-apps/plugin-dialog 2.8.3  MIT OR Apache-2.0  [L154]
-@tauri-apps/plugin-opener 2.7.2  MIT OR Apache-2.0  [L154]
-js-tokens 4.0.0  MIT  [L155]
-loose-envify 1.4.0  MIT  [L156]
-lucide-react 0.542.0  ISC  [L157]
-react 18.3.1  MIT  [L158]
-react-dom 18.3.1  MIT  [L158]
-scheduler 0.23.2  MIT  [L158]
+@tauri-apps/api 2.12.4  Apache-2.0 OR MIT  [L133]
+@tauri-apps/plugin-dialog 2.8.3  MIT OR Apache-2.0  [L194]
+@tauri-apps/plugin-opener 2.7.2  MIT OR Apache-2.0  [L194]
+js-tokens 4.0.0  MIT  [L195]
+loose-envify 1.4.0  MIT  [L196]
+lucide-react 0.542.0  ISC  [L197]
+react 18.3.1  MIT  [L198]
+react-dom 18.3.1  MIT  [L198]
+scheduler 0.23.2  MIT  [L198]
 
 
 ==============================================================================
@@ -481,7 +547,7 @@ scheduler 0.23.2  MIT  [L158]
 Whisper Bird downloads llama-server for Enhance from the llama.cpp releases
 on GitHub when you set it up. The archive contains its own license files.
 
-llama.cpp b11600  MIT  [L122]  https://github.com/ggml-org/llama.cpp/releases/tag/b11600
+llama.cpp b11600  MIT  [L157]  https://github.com/ggml-org/llama.cpp/releases/tag/b11600
 
 
 ==============================================================================
@@ -653,7 +719,7 @@ Creative Commons may be contacted at creativecommons.org.
 
 [L2] Apache License 2.0
 ------------------------------------------------------------------------------
-Used by: Qwen3-ASR 1.7B, Qwen3-ASR 0.6B, Whisper Large v3, Whisper Medium, Whisper Small, Whisper Base, Whisper Tiny, Gemma 4 E4B, Gemma 4 E2B, hound 3.5.1, handy-cpal 0.18.2, audio-codec-algorithms 0.8.1, dunce 1.0.5, ryu 1.0.23, sync_wrapper 1.0.2
+Used by: Cohere Transcribe 2, Qwen3-ASR 1.7B, Qwen3-ASR 0.6B, Whisper Large v3, Whisper Medium, Whisper Small, Whisper Base, Whisper Tiny, Gemma 4 E4B, Gemma 4 E2B, hound 3.5.1, handy-cpal 0.18.2, ring 0.17.14, audio-codec-algorithms 0.8.1, dunce 1.0.5, ryu 1.0.23, sync_wrapper 1.0.2
 
 Apache License
 Version 2.0, January 2004
@@ -826,7 +892,7 @@ USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 [L5] MIT License
 ------------------------------------------------------------------------------
-Used by: Silero VAD, transcribe-cpp-sys 0.4.1
+Used by: Silero VAD, transcribe-cpp-sys 0.6.0
 
 MIT License
 
@@ -848,7 +914,339 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTI
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[L6] Apache License 2.0
+[L6] OpenMDW License Agreement 1.1
+------------------------------------------------------------------------------
+Used by: Nemotron 3 (Sprechererkennung)
+
+OpenMDW License Agreement, version 1.1 (OpenMDW-1.1)
+
+By exercising rights granted to you under this agreement, you accept and agree
+to its terms.
+
+As used in this agreement, "Model Materials" means the materials provided to
+you under this agreement, consisting of: (1) one or more machine learning
+models (including architecture and parameters); and (2) all related artifacts
+(including associated data, documentation and software) that are provided to
+you hereunder.
+
+Subject to your compliance with this agreement, permission is hereby granted,
+free of charge, to deal in the Model Materials without restriction, including
+under all copyright, patent, database, and trade secret rights included or
+embodied therein.
+
+If you distribute any portion of the Model Materials, you shall retain in your
+distribution (1) a copy of this agreement, and (2) all copyright notices and
+other notices of origin included in the Model Materials that are applicable to
+your distribution.
+
+If you file, maintain, or voluntarily participate in a lawsuit against any
+person or entity asserting that the Model Materials directly or indirectly
+infringe any patent or copyright, then all rights and grants made to you
+hereunder are terminated, unless that lawsuit was in response to a
+corresponding lawsuit first brought against you.
+
+This agreement does not impose any restrictions or obligations with respect to
+any use, modification, or sharing of any outputs generated by using the Model
+Materials.
+
+THE MODEL MATERIALS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE, NONINFRINGEMENT, ACCURACY, OR THE
+ABSENCE OF LATENT OR OTHER DEFECTS OR ERRORS, WHETHER OR NOT DISCOVERABLE, ALL
+TO THE GREATEST EXTENT PERMISSIBLE UNDER APPLICABLE LAW.
+
+YOU ARE SOLELY RESPONSIBLE FOR (1) CLEARING RIGHTS OF OTHER PERSONS THAT MAY
+APPLY TO THE MODEL MATERIALS OR ANY USE THEREOF, INCLUDING WITHOUT LIMITATION
+ANY PERSON'S COPYRIGHTS OR OTHER RIGHTS INCLUDED OR EMBODIED IN THE MODEL
+MATERIALS; (2) OBTAINING ANY NECESSARY CONSENTS, PERMISSIONS OR OTHER RIGHTS
+REQUIRED FOR ANY USE OF THE MODEL MATERIALS; OR (3) PERFORMING ANY DUE
+DILIGENCE OR UNDERTAKING ANY OTHER INVESTIGATIONS INTO THE MODEL MATERIALS OR
+ANYTHING INCORPORATED OR EMBODIED THEREIN.
+
+IN NO EVENT SHALL THE PROVIDERS OF THE MODEL MATERIALS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE MODEL MATERIALS, THE
+USE THEREOF OR OTHER DEALINGS THEREIN.
+
+
+[L7] Apache License 2.0
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+Licenses for support code
+-------------------------
+
+Parts of the TLS test suite are under the Go license. This code is not included
+in BoringSSL (i.e. libcrypto and libssl) when compiled, however, so
+distributing code linked against BoringSSL does not trigger this license:
+
+Copyright (c) 2009 The Go Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+BoringSSL uses the Chromium test infrastructure to run a continuous build,
+trybots etc. The scripts which manage this, and the script for generating build
+metadata, are under the Chromium license. Distributing code linked against
+BoringSSL does not trigger this license.
+
+Copyright 2015 The Chromium Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+[L8] Apache License 2.0
 ------------------------------------------------------------------------------
 Used by: zopfli 0.8.4
 
@@ -1055,7 +1453,7 @@ Apache License
    limitations under the License.
 
 
-[L7] Apache License 2.0
+[L9] Apache License 2.0
 ------------------------------------------------------------------------------
 Used by: moxcms 0.8.1, pxfm 0.1.30
 
@@ -1262,7 +1660,7 @@ Apache License
    limitations under the License.
 
 
-[L8] Apache License 2.0
+[L10] Apache License 2.0
 ------------------------------------------------------------------------------
 Used by: dpi 0.1.2, tao 0.37.2
 
@@ -1469,7 +1867,7 @@ Apache License
    limitations under the License.
 
 
-[L9] BSD 3-Clause "New" or "Revised" License
+[L11] BSD 3-Clause "New" or "Revised" License
 ------------------------------------------------------------------------------
 Used by: encoding_rs 0.8.42
 
@@ -1529,7 +1927,7 @@ pub(crate) static GB18030_2022_OVERRIDE_BYTES: [[u8; 2]; 18] = [
 ];
 
 
-[L10] BSD 3-Clause "New" or "Revised" License
+[L12] BSD 3-Clause "New" or "Revised" License
 ------------------------------------------------------------------------------
 Used by: alloc-no-stdlib 3.0.0, brotli 9.1.1
 
@@ -1547,7 +1945,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-[L11] BSD 3-Clause "New" or "Revised" License
+[L13] BSD 3-Clause "New" or "Revised" License
 ------------------------------------------------------------------------------
 Used by: alloc-stdlib 0.3.0
 
@@ -1564,7 +1962,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-[L12] BSD 3-Clause "New" or "Revised" License
+[L14] BSD 3-Clause "New" or "Revised" License
 ------------------------------------------------------------------------------
 Used by: encoding_rs 0.8.42
 
@@ -1596,7 +1994,685 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-[L13] MIT License
+[L15] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+/* Copyright (c) 2014, Intel Corporation.
+ *
+ * Permission to use, copy, modify, and/or distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+ * SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+ * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+ * CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE. */
+
+#ifndef OPENSSL_HEADER_EC_ECP_NISTZ384_H
+#define OPENSSL_HEADER_EC_ECP_NISTZ384_H
+
+#include "../../limbs/limbs.h"
+
+#define P384_LIMBS (384u / LIMB_BITS)
+
+typedef struct {
+  Limb X[P384_LIMBS];
+  Limb Y[P384_LIMBS];
+  Limb Z[P384_LIMBS];
+} P384_POINT;
+
+typedef struct {
+  Limb X[P384_LIMBS];
+  Limb Y[P384_LIMBS];
+} P384_POINT_AFFINE;
+
+
+#endif // OPENSSL_HEADER_EC_ECP_NISTZ384_H
+
+
+[L16] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2015-2016 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+//! EdDSA Signatures.
+
+use super::ops::ELEM_LEN;
+use crate::digest;
+
+pub mod signing;
+pub mod verification;
+
+/// The length of an Ed25519 public key.
+pub const ED25519_PUBLIC_KEY_LEN: usize = ELEM_LEN;
+
+pub fn eddsa_digest(signature_r: &[u8], public_key: &[u8], msg: &[u8]) -> digest::Digest {
+    let mut ctx = digest::Context::new(&digest::SHA512);
+    ctx.update(signature_r);
+    ctx.update(public_key);
+    ctx.update(msg);
+    ctx.finish()
+}
+
+
+[L17] ISC License
+------------------------------------------------------------------------------
+Used by: untrusted 0.9.0
+
+// Copyright 2015-2016 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHORS DISCLAIM ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR
+// ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+// ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+// OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+
+[L18] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2015-2022 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+use crate::limb::Limb;
+
+#[derive(Clone, Copy)]
+#[repr(transparent)]
+pub struct N0([Limb; 2]);
+
+impl N0 {
+    #[cfg(feature = "alloc")]
+    pub(super) const LIMBS_USED: usize = 64 / crate::limb::LIMB_BITS;
+
+    #[inline]
+    pub const fn precalculated(n0: u64) -> Self {
+        #[cfg(target_pointer_width = "64")]
+        {
+            Self([n0, 0])
+        }
+
+        #[cfg(target_pointer_width = "32")]
+        {
+            Self([n0 as Limb, (n0 >> crate::limb::LIMB_BITS) as Limb])
+        }
+    }
+}
+
+
+[L19] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2015-2024 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+#[cfg(target_pointer_width = "64")]
+type CompilerWord = u64;
+
+#[cfg(target_pointer_width = "32")]
+type CompilerWord = u32;
+
+/// A native word that isn't secret.
+///
+/// `LeakyWord` supports `as` conversions to/from native types.
+///
+/// XXX: This isn't the native word size on targets where a pointer isn't the
+/// same size as a native word. TODO: Fix this.
+pub(crate) type LeakyWord = CompilerWord;
+
+
+[L20] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2015-2025 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+use crate::{bb, error};
+
+#[deprecated(
+    note = "To be removed. Internal function not intended for external use with no promises regarding side channels."
+)]
+pub fn verify_slices_are_equal(a: &[u8], b: &[u8]) -> Result<(), error::Unspecified> {
+    bb::verify_slices_are_equal(a, b)
+}
+
+
+[L21] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2016 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+//! Elliptic curve operations and schemes using Curve25519.
+
+pub mod ed25519;
+
+pub mod x25519;
+
+mod ops;
+mod scalar;
+
+
+[L22] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2016-2024 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+use crate::error::{KeyRejected, Unspecified};
+
+impl From<untrusted::EndOfInput> for Unspecified {
+    fn from(source: untrusted::EndOfInput) -> Self {
+        super::erase(source)
+    }
+}
+
+impl From<core::array::TryFromSliceError> for Unspecified {
+    fn from(source: core::array::TryFromSliceError) -> Self {
+        super::erase(source)
+    }
+}
+
+impl From<KeyRejected> for Unspecified {
+    fn from(source: KeyRejected) -> Self {
+        super::erase(source)
+    }
+}
+
+
+[L23] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2018 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+#[cfg(target_arch = "x86")]
+pub fn shift_full_blocks<const BLOCK_LEN: usize>(
+    in_out: super::overlapping::Overlapping<'_, u8>,
+    mut transform: impl FnMut(&[u8; BLOCK_LEN]) -> [u8; BLOCK_LEN],
+) {
+    let (in_out, src) = in_out.into_slice_src_mut();
+    let in_out_len = in_out[src.clone()].len();
+
+    for i in (0..in_out_len).step_by(BLOCK_LEN) {
+        let block = {
+            let input =
+                <&[u8; BLOCK_LEN]>::try_from(&in_out[(src.start + i)..][..BLOCK_LEN]).unwrap();
+            transform(input)
+        };
+        let output = <&mut [u8; BLOCK_LEN]>::try_from(&mut in_out[i..][..BLOCK_LEN]).unwrap();
+        *output = block;
+    }
+}
+
+
+[L24] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2018 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+//! Serialization and deserialization.
+
+#[doc(hidden)]
+pub mod der;
+
+#[cfg(feature = "alloc")]
+mod writer;
+
+#[cfg(feature = "alloc")]
+pub(crate) mod der_writer;
+
+pub(crate) mod positive;
+
+pub use self::positive::Positive;
+
+#[cfg(feature = "alloc")]
+pub(crate) use self::writer::TooLongError;
+
+
+[L25] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2019-2024 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+use super::BlockLen;
+
+pub(super) use self::{
+    sha2_32::{block_data_order_32, State32, SHA256_BLOCK_LEN},
+    sha2_64::{block_data_order_64, State64, SHA512_BLOCK_LEN},
+};
+
+pub(super) const CHAINING_WORDS: usize = 8;
+
+#[cfg(any(
+    all(target_arch = "aarch64", target_endian = "little"),
+    all(target_arch = "arm", target_endian = "little"),
+    target_arch = "x86_64"
+))]
+#[macro_use]
+mod ffi;
+
+pub(super) mod fallback;
+mod sha2_32;
+mod sha2_64;
+
+
+[L26] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2022 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+/// Polyfill for `Option::unwrap()` as a const fn; feature `const_option`.
+/// https://github.com/rust-lang/rust/issues/67441.
+/// TODO(MSRV): Replace this with `x.unwrap()`.
+///
+/// `T: Copy` avoids "constant functions cannot evaluate destructors."
+pub const fn unwrap_const<T>(x: Option<T>) -> T
+where
+    T: Copy,
+{
+    if let Some(x) = x {
+        x
+    } else {
+        panic!("unwrap_const on `None`");
+    }
+}
+
+
+[L27] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2024 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+// TODO(MSRV 1.76): Replace with `core::ptr::from_mut`.
+#[allow(dead_code)]
+#[inline(always)]
+pub fn from_mut<T: ?Sized>(r: &mut T) -> *mut T {
+    r
+}
+
+// TODO(MSRV 1.76): Replace with `core::ptr::from_ref`.
+#[allow(dead_code)]
+#[inline(always)]
+pub const fn from_ref<T: ?Sized>(r: &T) -> *const T {
+    r
+}
+
+
+[L28] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2024 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+//! Integration tests for non-public APIs.
+
+mod bits_tests;
+
+
+[L29] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2024 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+//! Utilities to make dealing with slices less tediuous.
+
+/// Replaces the first N elements of `a` with the first N elements of `b`, where
+/// N is `core::cmp::min(a.len(), b.len())`, leaving the rest unchanged.
+pub fn overwrite_at_start<T: Copy>(a: &mut [T], b: &[T]) {
+    a.iter_mut().zip(b).for_each(|(a, b)| {
+        *a = *b;
+    });
+}
+
+
+[L30] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2024 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+pub use self::{
+    array::Array,
+    base::{IndexError, Overlapping},
+    partial_block::PartialBlock,
+};
+
+mod array;
+mod base;
+mod partial_block;
+
+
+[L31] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2024 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+use crate::testutil;
+use core::{marker::PhantomData, mem::size_of};
+
+/// A ZST that can be added to any type to make the type `!Send`.
+#[derive(Clone, Copy)]
+pub struct NotSend(PhantomData<*mut ()>);
+
+impl NotSend {
+    pub const VALUE: Self = Self(PhantomData);
+}
+
+#[allow(deprecated)]
+const _: () = testutil::compile_time_assert_clone::<NotSend>();
+#[allow(deprecated)]
+const _: () = testutil::compile_time_assert_copy::<NotSend>();
+const _: () = assert!(size_of::<NotSend>() == 0);
+
+
+[L32] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2025 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+#![cfg(all(target_arch = "aarch64", target_endian = "little"))]
+
+pub(in super::super) mod mont;
+
+
+[L33] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2025 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+#![cfg(target_arch = "x86_64")]
+
+pub(in super::super::super) mod mont;
+
+
+[L34] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2025 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+mod storage;
+
+pub(super) use self::storage::{AlignedStorage, LIMBS_PER_CHUNK};
+
+
+[L35] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+// Copyright 2025 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+// SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+// OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+// CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+pub(super) mod aarch64;
+pub(super) mod x86_64;
+
+
+[L36] ISC License
+------------------------------------------------------------------------------
+Used by: ring 0.17.14
+
+Copyright 2015-2025 Brian Smith.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+
+[L37] MIT License
 ------------------------------------------------------------------------------
 Used by: schemars_derive 0.8.22
 
@@ -1655,7 +2731,7 @@ fn is_meta_character(c: char) -> bool {
 }
 
 
-[L14] MIT License
+[L38] MIT License
 ------------------------------------------------------------------------------
 Used by: atomic-waker 1.1.2
 
@@ -1706,7 +2782,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L15] MIT License
+[L39] MIT License
 ------------------------------------------------------------------------------
 Used by: sha2 0.10.9
 
@@ -1739,7 +2815,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L16] MIT License
+[L40] MIT License
 ------------------------------------------------------------------------------
 Used by: brotli 9.1.1
 
@@ -1764,9 +2840,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L17] MIT License
+[L41] MIT License
 ------------------------------------------------------------------------------
-Used by: string_cache 0.9.0
+Used by: core-foundation-sys 0.8.7, core-foundation 0.10.1, core-foundation 0.9.4, core-graphics-types 0.2.0, core-graphics 0.25.0, string_cache 0.9.0
 
 Copyright (c) 2012-2013 Mozilla Foundation
 
@@ -1795,7 +2871,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L18] MIT License
+[L42] MIT License
 ------------------------------------------------------------------------------
 Used by: hex 0.4.3
 
@@ -1821,7 +2897,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L19] MIT License
+[L43] MIT License
 ------------------------------------------------------------------------------
 Used by: form_urlencoded 1.2.2
 
@@ -1852,7 +2928,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L20] MIT License
+[L44] MIT License
 ------------------------------------------------------------------------------
 Used by: idna 1.1.0, percent-encoding 2.3.2, url 2.5.8
 
@@ -1883,7 +2959,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L21] MIT License
+[L45] MIT License
 ------------------------------------------------------------------------------
 Used by: cfg-if 1.0.5, socket2 0.6.5
 
@@ -1914,7 +2990,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L22] MIT License
+[L46] MIT License
 ------------------------------------------------------------------------------
 Used by: mio 1.2.4
 
@@ -1939,7 +3015,38 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L23] MIT License
+[L47] MIT License
+------------------------------------------------------------------------------
+Used by: errno 0.3.14
+
+Copyright (c) 2014 Chris Wong
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+[L48] MIT License
 ------------------------------------------------------------------------------
 Used by: primal-check 0.3.4
 
@@ -1970,7 +3077,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L24] MIT License
+[L49] MIT License
 ------------------------------------------------------------------------------
 Used by: mime 0.3.17
 
@@ -1995,7 +3102,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L25] MIT License
+[L50] MIT License
 ------------------------------------------------------------------------------
 Used by: bitflags 1.3.2, bitflags 2.13.2, glob 0.3.4, log 0.4.34, num-complex 0.4.6, num-integer 0.1.47, num-traits 0.2.19, regex-automata 0.4.18, regex-syntax 0.8.11, regex 1.13.1
 
@@ -2026,7 +3133,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L26] MIT License
+[L51] MIT License
 ------------------------------------------------------------------------------
 Used by: uuid 1.29.0
 
@@ -2058,7 +3165,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L27] MIT License
+[L52] MIT License
 ------------------------------------------------------------------------------
 Used by: html5ever 0.39.0, markup5ever 0.39.0, web_atoms 0.2.6
 
@@ -2089,7 +3196,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L28] MIT License
+[L53] MIT License
 ------------------------------------------------------------------------------
 Used by: libsqlite3-sys 0.35.0, rusqlite 0.37.0
 
@@ -2114,7 +3221,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L29] MIT License
+[L54] MIT License
 ------------------------------------------------------------------------------
 Used by: fern 0.7.1
 
@@ -2127,7 +3234,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[L30] MIT License
+[L55] MIT License
 ------------------------------------------------------------------------------
 Used by: flate2 1.1.10
 
@@ -2158,9 +3265,9 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L31] MIT License
+[L56] MIT License
 ------------------------------------------------------------------------------
-Used by: hyper 1.12.0
+Used by: hyper 1.12.0, unicase 2.10.0
 
 Copyright (c) 2014-2026 Sean McArthur
 
@@ -2183,9 +3290,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L32] MIT License
+[L57] MIT License
 ------------------------------------------------------------------------------
-Used by: serde_with 3.24.0, serde_with_macros 3.24.0
+Used by: coreaudio-rs 0.14.2, serde_with 3.24.0, serde_with_macros 3.24.0
 
 Copyright (c) 2015
 
@@ -2214,7 +3321,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L33] MIT License
+[L58] MIT License
 ------------------------------------------------------------------------------
 Used by: plist 1.10.3
 
@@ -2239,7 +3346,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L34] MIT License
+[L59] MIT License
 ------------------------------------------------------------------------------
 Used by: new_debug_unreachable 1.0.6
 
@@ -2270,7 +3377,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L35] MIT License
+[L60] MIT License
 ------------------------------------------------------------------------------
 Used by: tendril 0.5.1
 
@@ -2301,7 +3408,38 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L36] MIT License
+[L61] MIT License
+------------------------------------------------------------------------------
+Used by: tempfile 3.27.0
+
+Copyright (c) 2015 Steven Allen
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+[L62] MIT License
 ------------------------------------------------------------------------------
 Used by: heck 0.5.0, unicode-segmentation 1.13.3
 
@@ -2332,7 +3470,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L37] MIT License
+[L63] MIT License
 ------------------------------------------------------------------------------
 Used by: rustfft 6.4.1, strength_reduce 0.2.4
 
@@ -2357,7 +3495,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L38] MIT License
+[L64] MIT License
 ------------------------------------------------------------------------------
 Used by: fallible-iterator 0.3.0
 
@@ -2382,7 +3520,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L39] MIT License
+[L65] MIT License
 ------------------------------------------------------------------------------
 Used by: png 0.18.1
 
@@ -2413,7 +3551,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L40] MIT License
+[L66] MIT License
 ------------------------------------------------------------------------------
 Used by: schannel 0.1.30
 
@@ -2426,7 +3564,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[L41] MIT License
+[L67] MIT License
 ------------------------------------------------------------------------------
 Used by: httparse 1.10.1
 
@@ -2451,9 +3589,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L42] MIT License
+[L68] MIT License
 ------------------------------------------------------------------------------
-Used by: futures-channel 0.3.34, futures-core 0.3.34, futures-macro 0.3.34, futures-sink 0.3.34, futures-task 0.3.34, futures-util 0.3.34
+Used by: futures-channel 0.3.34, futures-core 0.3.34, futures-io 0.3.34, futures-macro 0.3.34, futures-sink 0.3.34, futures-task 0.3.34, futures-util 0.3.34
 
 Copyright (c) 2016 Alex Crichton
 Copyright (c) 2017 The Tokio Authors
@@ -2483,7 +3621,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L43] MIT License
+[L69] MIT License
 ------------------------------------------------------------------------------
 Used by: hashbrown 0.15.5, hashbrown 0.17.1
 
@@ -2514,7 +3652,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L44] MIT License
+[L70] MIT License
 ------------------------------------------------------------------------------
 Used by: serde_urlencoded 0.7.1
 
@@ -2545,7 +3683,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L45] MIT License
+[L71] MIT License
 ------------------------------------------------------------------------------
 Used by: lock_api 0.4.14, parking_lot 0.12.5, parking_lot_core 0.9.12
 
@@ -2576,7 +3714,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L46] MIT License
+[L72] MIT License
 ------------------------------------------------------------------------------
 Used by: fallible-streaming-iterator 0.1.9
 
@@ -2601,7 +3739,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L47] MIT License
+[L73] MIT License
 ------------------------------------------------------------------------------
 Used by: native-tls 0.2.18
 
@@ -2626,7 +3764,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L48] MIT License
+[L74] MIT License
 ------------------------------------------------------------------------------
 Used by: indexmap 2.14.2
 
@@ -2657,7 +3795,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L49] MIT License
+[L75] MIT License
 ------------------------------------------------------------------------------
 Used by: equivalent 1.0.3
 
@@ -2688,7 +3826,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L50] MIT License
+[L76] MIT License
 ------------------------------------------------------------------------------
 Used by: scopeguard 1.2.0
 
@@ -2719,7 +3857,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L51] MIT License
+[L77] MIT License
 ------------------------------------------------------------------------------
 Used by: reqwest 0.12.28
 
@@ -2744,7 +3882,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L52] MIT License
+[L78] MIT License
 ------------------------------------------------------------------------------
 Used by: digest 0.10.7
 
@@ -2775,7 +3913,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L53] MIT License
+[L79] MIT License
 ------------------------------------------------------------------------------
 Used by: fnv 1.0.7
 
@@ -2806,7 +3944,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L54] MIT License
+[L80] MIT License
 ------------------------------------------------------------------------------
 Used by: keyboard-types 0.8.3
 
@@ -2831,7 +3969,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L55] MIT License
+[L81] MIT License
 ------------------------------------------------------------------------------
 Used by: stable_deref_trait 1.2.1
 
@@ -2862,7 +4000,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L56] MIT License
+[L82] MIT License
 ------------------------------------------------------------------------------
 Used by: hyper-tls 0.6.0
 
@@ -2887,7 +4025,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L57] MIT License
+[L83] MIT License
 ------------------------------------------------------------------------------
 Used by: cookie 0.18.2
 
@@ -2919,7 +4057,32 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L58] MIT License
+[L84] MIT License
+------------------------------------------------------------------------------
+Used by: foreign-types-macros 0.2.4, foreign-types-shared 0.3.1, foreign-types 0.5.0
+
+Copyright (c) 2017 The foreign-types Developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+[L85] MIT License
 ------------------------------------------------------------------------------
 Used by: h2 0.4.20
 
@@ -2950,7 +4113,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L59] MIT License
+[L86] MIT License
 ------------------------------------------------------------------------------
 Used by: http 1.5.0
 
@@ -2981,7 +4144,38 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L60] MIT License
+[L87] MIT License
+------------------------------------------------------------------------------
+Used by: signal-hook-registry 1.4.8
+
+Copyright (c) 2017 tokio-jsonrpc developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+[L88] MIT License
 ------------------------------------------------------------------------------
 Used by: core_detect 1.0.0
 
@@ -3012,7 +4206,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L61] MIT License
+[L89] MIT License
 ------------------------------------------------------------------------------
 Used by: bytes 1.12.1
 
@@ -3043,7 +4237,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L62] MIT License
+[L90] MIT License
 ------------------------------------------------------------------------------
 Used by: smallvec 1.16.4
 
@@ -3074,7 +4268,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L63] MIT License
+[L91] MIT License
 ------------------------------------------------------------------------------
 Used by: want 0.3.2
 
@@ -3099,7 +4293,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L64] MIT License
+[L92] MIT License
 ------------------------------------------------------------------------------
 Used by: block-buffer 0.10.4
 
@@ -3130,9 +4324,9 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L65] MIT License
+[L93] MIT License
 ------------------------------------------------------------------------------
-Used by: dirs-sys 0.5.0, dirs 7.0.0
+Used by: dirs-sys 0.5.0, dirs 6.0.0, dirs 7.0.0
 
 Copyright (c) 2018-2019 dirs-rs contributors
 
@@ -3155,7 +4349,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L66] MIT License
+[L94] MIT License
 ------------------------------------------------------------------------------
 Used by: try-lock 0.2.5
 
@@ -3181,7 +4375,39 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L67] MIT License
+[L95] MIT License
+------------------------------------------------------------------------------
+Used by: getrandom 0.2.17
+
+Copyright (c) 2018-2024 The rust-random Project Developers
+Copyright (c) 2014 The Rust Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+[L96] MIT License
 ------------------------------------------------------------------------------
 Used by: getrandom 0.3.4
 
@@ -3213,7 +4439,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L68] MIT License
+[L97] MIT License
 ------------------------------------------------------------------------------
 Used by: zeroize 1.9.1
 
@@ -3244,7 +4470,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L69] MIT License
+[L98] MIT License
 ------------------------------------------------------------------------------
 Used by: getrandom 0.4.3
 
@@ -3276,7 +4502,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L70] MIT License
+[L99] MIT License
 ------------------------------------------------------------------------------
 Used by: slab 0.4.12
 
@@ -3307,7 +4533,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L71] MIT License
+[L100] MIT License
 ------------------------------------------------------------------------------
 Used by: bumpalo 3.20.3
 
@@ -3338,7 +4564,38 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L72] MIT License
+[L101] MIT License
+------------------------------------------------------------------------------
+Used by: mach2 0.6.0
+
+Copyright (c) 2019 Nick Fitzgerald, 2021 Yuki Okushi
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+[L102] MIT License
 ------------------------------------------------------------------------------
 Used by: tokio-native-tls 0.3.1, tracing-attributes 0.1.31, tracing-core 0.1.36, tracing 0.1.44
 
@@ -3369,7 +4626,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L73] MIT License
+[L103] MIT License
 ------------------------------------------------------------------------------
 Used by: tower-layer 0.3.3, tower-service 0.3.3, tower 0.5.3
 
@@ -3400,7 +4657,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L74] MIT License
+[L104] MIT License
 ------------------------------------------------------------------------------
 Used by: tower-http 0.6.11
 
@@ -3431,7 +4688,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L75] MIT License
+[L105] MIT License
 ------------------------------------------------------------------------------
 Used by: http-body-util 0.1.5, http-body 1.1.0
 
@@ -3462,7 +4719,38 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L76] MIT License
+[L106] MIT License
+------------------------------------------------------------------------------
+Used by: iana-time-zone 0.1.65
+
+Copyright (c) 2020 Andrew D. Straw
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+[L107] MIT License
 ------------------------------------------------------------------------------
 Used by: rubato 5.0.0
 
@@ -3487,7 +4775,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L77] MIT License
+[L108] MIT License
 ------------------------------------------------------------------------------
 Used by: cpufeatures 0.2.17
 
@@ -3518,7 +4806,32 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L78] MIT License
+[L109] MIT License
+------------------------------------------------------------------------------
+Used by: num_threads 0.1.8
+
+Copyright (c) 2021 Jacob Pratt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+[L110] MIT License
 ------------------------------------------------------------------------------
 Used by: crypto-common 0.1.7
 
@@ -3549,7 +4862,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L79] MIT License
+[L111] MIT License
 ------------------------------------------------------------------------------
 Used by: transpose 0.2.3
 
@@ -3580,7 +4893,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L80] MIT License
+[L112] MIT License
 ------------------------------------------------------------------------------
 Used by: rustls-pki-types 1.15.1
 
@@ -3611,7 +4924,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L81] MIT License
+[L113] MIT License
 ------------------------------------------------------------------------------
 Used by: powerfmt 0.2.1
 
@@ -3636,7 +4949,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L82] MIT License
+[L114] MIT License
 ------------------------------------------------------------------------------
 Used by: bit-set 0.8.0, bit-vec 0.8.0
 
@@ -3667,7 +4980,32 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L83] MIT License
+[L115] MIT License
+------------------------------------------------------------------------------
+Used by: swift-rs 1.0.9
+
+Copyright (c) 2023 The swift-rs Developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+[L116] MIT License
 ------------------------------------------------------------------------------
 Used by: hyper-util 0.1.21
 
@@ -3692,7 +5030,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L84] MIT License
+[L117] MIT License
 ------------------------------------------------------------------------------
 Used by: deranged 0.5.9
 
@@ -3717,7 +5055,38 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L85] MIT License
+[L118] MIT License
+------------------------------------------------------------------------------
+Used by: system-configuration-sys 0.6.0, system-configuration 0.7.0
+
+Copyright (c) 2024 Mullvad VPN AB
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+[L119] MIT License
 ------------------------------------------------------------------------------
 Used by: windowfunctions 0.1.1
 
@@ -3742,7 +5111,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L86] MIT License
+[L120] MIT License
 ------------------------------------------------------------------------------
 Used by: audioadapter-buffers 5.2.0, audioadapter-sample 5.2.0, audioadapter 5.0.0
 
@@ -3767,7 +5136,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L87] MIT License
+[L121] MIT License
 ------------------------------------------------------------------------------
 Used by: serde_spanned 1.1.2, toml 1.1.8+spec-1.1.0, toml_datetime 1.1.2+spec-1.1.0, toml_parser 1.1.5+spec-1.1.0, toml_writer 1.1.3+spec-1.1.0
 
@@ -3792,7 +5161,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L88] MIT License
+[L122] MIT License
 ------------------------------------------------------------------------------
 Used by: num-conv 0.2.2
 
@@ -3817,7 +5186,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L89] MIT License
+[L123] MIT License
 ------------------------------------------------------------------------------
 Used by: time-core 0.1.9, time-macros 0.2.32, time 0.3.55
 
@@ -3842,7 +5211,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L90] MIT License
+[L124] MIT License
 ------------------------------------------------------------------------------
 Used by: libc 0.2.191
 
@@ -3873,7 +5242,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L91] MIT License
+[L125] MIT License
 ------------------------------------------------------------------------------
 Used by: idna_adapter 1.2.2
 
@@ -3904,7 +5273,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L92] MIT License
+[L126] MIT License
 ------------------------------------------------------------------------------
 Used by: arrayvec 0.7.8
 
@@ -3935,9 +5304,9 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L93] MIT License
+[L127] MIT License
 ------------------------------------------------------------------------------
-Used by: transcribe-cpp-sys 0.4.1
+Used by: transcribe-cpp-sys 0.6.0
 
 Copyright 2013-2014 RAD Game Tools and Valve Software
 Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
@@ -3963,7 +5332,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L94] MIT License
+[L128] MIT License
 ------------------------------------------------------------------------------
 Used by: synstructure 0.14.0
 
@@ -3976,7 +5345,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[L95] MIT License
+[L129] MIT License
 ------------------------------------------------------------------------------
 Used by: ipnet 2.12.2
 
@@ -3989,7 +5358,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[L96] MIT License
+[L130] MIT License
 ------------------------------------------------------------------------------
 Used by: extended 0.1.0
 
@@ -4014,7 +5383,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L97] MIT License
+[L131] MIT License
 ------------------------------------------------------------------------------
 Used by: softbuffer 0.4.8
 
@@ -4039,7 +5408,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L98] MIT License
+[L132] MIT License
 ------------------------------------------------------------------------------
 Used by: encoding_rs 0.8.42, multiversion_no_op 1.0.0, utf8_iter 1.0.4
 
@@ -4070,7 +5439,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L99] MIT License
+[L133] MIT License
 ------------------------------------------------------------------------------
 Used by: tauri-codegen 2.7.4, tauri-macros 2.7.4, tauri-runtime-wry 2.12.3, tauri-runtime 2.12.2, tauri-utils 2.10.2, tauri 2.12.5, @tauri-apps/api 2.12.4
 
@@ -4097,7 +5466,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L100] MIT License
+[L134] MIT License
 ------------------------------------------------------------------------------
 Used by: precomputed-hash 0.1.1
 
@@ -4124,7 +5493,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L101] MIT License
+[L135] MIT License
 ------------------------------------------------------------------------------
 Used by: json-patch 4.2.0
 
@@ -4151,7 +5520,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L102] MIT License
+[L136] MIT License
 ------------------------------------------------------------------------------
 Used by: cfb 0.14.0
 
@@ -4178,7 +5547,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L103] MIT License
+[L137] MIT License
 ------------------------------------------------------------------------------
 Used by: darling 0.24.1, darling_core 0.24.1, darling_macro 0.24.1
 
@@ -4205,7 +5574,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L104] MIT License
+[L138] MIT License
 ------------------------------------------------------------------------------
 Used by: ico 0.6.0
 
@@ -4232,7 +5601,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L105] MIT License
+[L139] MIT License
 ------------------------------------------------------------------------------
 Used by: crc32fast 1.5.3
 
@@ -4259,7 +5628,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L106] MIT License
+[L140] MIT License
 ------------------------------------------------------------------------------
 Used by: infer 0.22.0
 
@@ -4286,7 +5655,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L107] MIT License
+[L141] MIT License
 ------------------------------------------------------------------------------
 Used by: bytemuck 1.25.2
 
@@ -4301,7 +5670,7 @@ The above copyright notice and this permission notice (including the next paragr
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[L108] MIT License
+[L142] MIT License
 ------------------------------------------------------------------------------
 Used by: schemars 0.8.22, schemars_derive 0.8.22
 
@@ -4328,7 +5697,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L109] MIT License
+[L143] MIT License
 ------------------------------------------------------------------------------
 Used by: raw-window-handle 0.6.2
 
@@ -4355,7 +5724,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L110] MIT License
+[L144] MIT License
 ------------------------------------------------------------------------------
 Used by: tokio-macros 2.7.2
 
@@ -4383,7 +5752,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L111] MIT License
+[L145] MIT License
 ------------------------------------------------------------------------------
 Used by: realfft 3.5.1
 
@@ -4410,7 +5779,34 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L112] MIT License
+[L146] MIT License
+------------------------------------------------------------------------------
+Used by: embed_plist 1.2.2
+
+MIT License
+
+Copyright (c) 2020 Nikolai Vazquez
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+[L147] MIT License
 ------------------------------------------------------------------------------
 Used by: window-vibrancy 0.8.1
 
@@ -4437,7 +5833,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L113] MIT License
+[L148] MIT License
 ------------------------------------------------------------------------------
 Used by: wry 0.57.1
 
@@ -4464,7 +5860,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L114] MIT License
+[L149] MIT License
 ------------------------------------------------------------------------------
 Used by: serialize-to-javascript-impl 0.1.2, serialize-to-javascript 0.1.2
 
@@ -4491,7 +5887,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L115] MIT License
+[L150] MIT License
 ------------------------------------------------------------------------------
 Used by: urlpattern 0.6.0
 
@@ -4518,7 +5914,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L116] MIT License
+[L151] MIT License
 ------------------------------------------------------------------------------
 Used by: rfd 0.16.1
 
@@ -4545,7 +5941,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L117] MIT License
+[L152] MIT License
 ------------------------------------------------------------------------------
 Used by: jsonptr 0.7.1
 
@@ -4572,7 +5968,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L118] MIT License
+[L153] MIT License
 ------------------------------------------------------------------------------
 Used by: auto-launch 0.6.0
 
@@ -4599,7 +5995,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L119] MIT License
+[L154] MIT License
 ------------------------------------------------------------------------------
 Used by: muda 0.20.0, tray-icon 0.25.1
 
@@ -4626,7 +6022,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L120] MIT License
+[L155] MIT License
 ------------------------------------------------------------------------------
 Used by: dom_query 0.28.0
 
@@ -4659,7 +6055,7 @@ derived from the "nipper" project (https://github.com/importcjj/nipper),
 developed by Chen Jiaju, licensed under the MIT License and the Apache License 2.0 (dual licensed).
 
 
-[L121] MIT License
+[L156] MIT License
 ------------------------------------------------------------------------------
 Used by: web-time 1.1.0
 
@@ -4686,9 +6082,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L122] MIT License
+[L157] MIT License
 ------------------------------------------------------------------------------
-Used by: transcribe-cpp-sys 0.4.1, llama.cpp b11600
+Used by: transcribe-cpp-sys 0.6.0, llama.cpp b11600
 
 MIT License
 
@@ -4713,7 +6109,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L123] MIT License
+[L158] MIT License
 ------------------------------------------------------------------------------
 Used by: visibility 0.1.1
 
@@ -4740,9 +6136,36 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L124] MIT License
+[L159] MIT License
 ------------------------------------------------------------------------------
-Used by: transcribe-cpp-sys 0.4.1, transcribe-cpp 0.4.1
+Used by: smappservice-rs 0.1.3
+
+MIT License
+
+Copyright (c) 2025 iparaskev
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+[L160] MIT License
+------------------------------------------------------------------------------
+Used by: transcribe-cpp-sys 0.6.0, transcribe-cpp-types 0.6.0, transcribe-cpp 0.6.0
 
 MIT License
 
@@ -4767,7 +6190,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L125] MIT License
+[L161] MIT License
 ------------------------------------------------------------------------------
 Used by: handy-keys 0.3.4, handy-recorder 0.1.0
 
@@ -4794,9 +6217,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L126] MIT License
+[L162] MIT License
 ------------------------------------------------------------------------------
-Used by: aec3 0.4.0, brotli-decompressor 6.2.0, chrono 0.4.45, dasp_sample 0.11.0, dpi 0.1.2, tauri-plugin-autostart 2.7.0, tauri-plugin-dialog 2.8.3, tauri-plugin-fs 2.7.1, tauri-plugin-log 2.10.1, tauri-plugin-opener 2.7.2, tauri-plugin-single-instance 2.5.4, webview2-com-macros 0.8.1, webview2-com-sys 0.39.1, webview2-com 0.39.1, windows-collections 0.3.2, windows-core 0.58.0, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.58.0, windows-implement 0.60.2, windows-interface 0.58.0, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-registry 0.6.1, windows-result 0.2.0, windows-result 0.4.1, windows-strings 0.1.0, windows-strings 0.5.1, windows-sys 0.60.2, windows-sys 0.61.2, windows-targets 0.52.6, windows-targets 0.53.5, windows-threading 0.2.1, windows-version 0.1.7, windows 0.58.0, windows 0.62.2, windows_x86_64_msvc 0.52.6, windows_x86_64_msvc 0.53.1
+Used by: aec3 0.4.0, block2 0.6.2, brotli-decompressor 6.2.0, chrono 0.4.45, dasp_sample 0.11.0, dispatch2 0.3.1, dpi 0.1.2, objc2-app-kit 0.3.2, objc2-audio-toolbox 0.3.2, objc2-av-foundation 0.3.2, objc2-cloud-kit 0.3.2, objc2-core-audio-types 0.3.2, objc2-core-audio 0.3.2, objc2-core-data 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-image 0.3.2, objc2-core-text 0.3.2, objc2-core-video 0.3.2, objc2-encode 4.1.0, objc2-exception-helper 0.1.1, objc2-foundation 0.3.2, objc2-metal 0.3.2, objc2-quartz-core 0.3.2, objc2-security 0.3.2, objc2-service-management 0.3.2, objc2-web-kit 0.3.2, objc2 0.6.5, tauri-nspanel 2.1.1, tauri-plugin-autostart 2.7.0, tauri-plugin-dialog 2.8.3, tauri-plugin-fs 2.7.1, tauri-plugin-log 2.10.1, tauri-plugin-opener 2.7.2, tauri-plugin-single-instance 2.5.4, webview2-com-macros 0.8.1, webview2-com-sys 0.39.1, webview2-com 0.39.1, windows-collections 0.3.2, windows-core 0.58.0, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.58.0, windows-implement 0.60.2, windows-interface 0.58.0, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-registry 0.6.1, windows-result 0.2.0, windows-result 0.4.1, windows-strings 0.1.0, windows-strings 0.5.1, windows-sys 0.60.2, windows-sys 0.61.2, windows-targets 0.52.6, windows-targets 0.53.5, windows-threading 0.2.1, windows-version 0.1.7, windows 0.58.0, windows 0.62.2, windows_x86_64_msvc 0.52.6, windows_x86_64_msvc 0.53.1
 
 MIT License
 
@@ -4818,7 +6241,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTI
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[L127] MIT License
+[L163] MIT License
 ------------------------------------------------------------------------------
 Used by: tokio-util 0.7.20, tokio 1.54.1
 
@@ -4845,7 +6268,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L128] MIT License
+[L164] MIT License
 ------------------------------------------------------------------------------
 Used by: simd-adler32 0.3.10
 
@@ -4872,7 +6295,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L129] MIT License
+[L165] MIT License
 ------------------------------------------------------------------------------
 Used by: miniz_oxide 0.8.9, miniz_oxide 0.9.1
 
@@ -4903,7 +6326,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L130] MIT License
+[L166] MIT License
 ------------------------------------------------------------------------------
 Used by: fdeflate 0.3.7, image 0.25.10, simdutf8 0.1.5, ident_case 1.0.1
 
@@ -4934,9 +6357,9 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L131] MIT License
+[L167] MIT License
 ------------------------------------------------------------------------------
-Used by: rustc-hash 2.1.3, adler2 2.0.1, anyhow 1.0.104, atomic-waker 1.1.2, camino 1.2.6, cargo-platform 0.1.9, cargo_metadata 0.19.2, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, fastrand 2.5.0, itoa 1.0.18, lazy_static 1.5.1, once_cell 1.21.4, pin-project-lite 0.2.17, proc-macro2 1.0.107, quote 1.0.47, rtrb 0.4.1, semver 1.0.28, serde-untagged 0.1.9, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.29.1, serde_json 1.0.154, serde_repr 0.1.21, servo_arc 0.4.3, syn 2.0.119, syn 3.0.9, thiserror-impl 2.0.21, thiserror 2.0.21, typeid 1.0.3, unicode-ident 1.0.27, zmij 1.0.23, winnow 1.0.4, siphasher 1.0.4, ctor 1.0.13
+Used by: rustc-hash 2.1.3, adler2 2.0.1, anyhow 1.0.104, atomic-waker 1.1.2, camino 1.2.6, cargo-platform 0.1.9, cargo_metadata 0.19.2, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, fastrand 2.5.0, itoa 1.0.18, lazy_static 1.5.1, once_cell 1.21.4, pastey 0.2.3, pin-project-lite 0.2.17, proc-macro2 1.0.107, quote 1.0.47, rtrb 0.4.1, rustix 1.1.6, semver 1.0.28, serde-untagged 0.1.9, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.29.1, serde_json 1.0.154, serde_repr 0.1.21, servo_arc 0.4.3, syn 2.0.119, syn 3.0.9, thiserror-impl 2.0.21, thiserror 2.0.21, typeid 1.0.3, unicode-ident 1.0.27, zmij 1.0.23, winnow 1.0.4, siphasher 1.0.4, ctor 1.0.13
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -4963,7 +6386,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L132] MIT License
+[L168] MIT License
 ------------------------------------------------------------------------------
 Used by: tracing-core 0.1.36
 
@@ -4990,7 +6413,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L133] MIT License
+[L169] MIT License
 ------------------------------------------------------------------------------
 Used by: zip 2.6.1
 
@@ -5020,7 +6443,7 @@ Some files in the "tests/data" subdirectory of this repository are under other
 licences; see files named LICENSE.*.txt for details.
 
 
-[L134] MIT License
+[L170] MIT License
 ------------------------------------------------------------------------------
 Used by: typenum 1.20.1
 
@@ -5047,7 +6470,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L135] MIT License
+[L171] MIT License
 ------------------------------------------------------------------------------
 Used by: phf 0.13.1, phf_generator 0.13.1, phf_macros 0.13.1, phf_shared 0.13.1
 
@@ -5073,9 +6496,9 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[L136] MIT License
+[L172] MIT License
 ------------------------------------------------------------------------------
-Used by: base64 0.22.1
+Used by: base64 0.21.7, base64 0.22.1
 
 The MIT License (MIT)
 
@@ -5100,7 +6523,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L137] MIT License
+[L173] MIT License
 ------------------------------------------------------------------------------
 Used by: aho-corasick 1.1.5, byteorder-lite 0.1.0, byteorder 1.5.0, memchr 2.8.3, walkdir 2.5.0
 
@@ -5127,7 +6550,34 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L138] MIT License
+[L174] MIT License
+------------------------------------------------------------------------------
+Used by: nix 0.31.3
+
+The MIT License (MIT)
+
+Copyright (c) 2015 Carl Lerche + nix-rust Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+[L175] MIT License
 ------------------------------------------------------------------------------
 Used by: strsim 0.11.1
 
@@ -5156,7 +6606,33 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L139] MIT License
+[L176] MIT License
+------------------------------------------------------------------------------
+Used by: security-framework-sys 2.17.0, security-framework 3.7.0
+
+The MIT License (MIT)
+
+Copyright (c) 2015 Steven Fackler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+[L177] MIT License
 ------------------------------------------------------------------------------
 Used by: derive_more-impl 2.1.1, derive_more 2.1.1
 
@@ -5183,7 +6659,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L140] MIT License
+[L178] MIT License
 ------------------------------------------------------------------------------
 Used by: quick-xml 0.42.0
 
@@ -5212,7 +6688,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L141] MIT License
+[L179] MIT License
 ------------------------------------------------------------------------------
 Used by: same-file 1.0.6, winapi-util 0.1.11
 
@@ -5239,7 +6715,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L142] MIT License
+[L180] MIT License
 ------------------------------------------------------------------------------
 Used by: os_info 3.15.0
 
@@ -5266,7 +6742,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L143] MIT License
+[L181] MIT License
 ------------------------------------------------------------------------------
 Used by: crossbeam-channel 0.5.17, crossbeam-utils 0.8.23
 
@@ -5299,7 +6775,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L144] MIT License
+[L182] MIT License
 ------------------------------------------------------------------------------
 Used by: base64 0.23.1
 
@@ -5326,7 +6802,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L145] MIT License
+[L183] MIT License
 ------------------------------------------------------------------------------
 Used by: open 5.4.5
 
@@ -5357,7 +6833,34 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 
-[L146] MIT License
+[L184] MIT License
+------------------------------------------------------------------------------
+Used by: mime_guess 2.0.5
+
+The MIT License (MIT)
+
+Copyright (c) 2015 Austin Bonander
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+[L185] MIT License
 ------------------------------------------------------------------------------
 Used by: generic-array 0.14.7
 
@@ -5384,7 +6887,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L147] MIT License
+[L186] MIT License
 ------------------------------------------------------------------------------
 Used by: hashlink 0.10.0
 
@@ -5416,7 +6919,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[L148] Mozilla Public License 2.0
+[L187] Mozilla Public License 2.0
 ------------------------------------------------------------------------------
 Used by: dtoa-short 0.3.5, cssparser-macros 0.7.1, cssparser 0.37.0
 
@@ -5795,7 +7298,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 
-[L149] Mozilla Public License 2.0
+[L188] Mozilla Public License 2.0
 ------------------------------------------------------------------------------
 Used by: option-ext 0.2.0, selectors 0.38.0, symphonia-bundle-flac 0.5.5, symphonia-bundle-mp3 0.5.5, symphonia-codec-aac 0.5.5, symphonia-codec-adpcm 0.5.5, symphonia-codec-alac 0.5.5, symphonia-codec-pcm 0.5.5, symphonia-codec-vorbis 0.5.5, symphonia-core 0.5.5, symphonia-format-caf 0.5.5, symphonia-format-isomp4 0.5.5, symphonia-format-mkv 0.5.5, symphonia-format-ogg 0.5.5, symphonia-format-riff 0.5.5, symphonia-metadata 0.5.5, symphonia-utils-xiph 0.5.5, symphonia 0.5.5
 
@@ -6174,7 +7677,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 
-[L150] Unicode License v3
+[L189] Unicode License v3
 ------------------------------------------------------------------------------
 Used by: unicode-ident 1.0.27
 
@@ -6219,7 +7722,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
 
-[L151] Unicode License v3
+[L190] Unicode License v3
 ------------------------------------------------------------------------------
 Used by: icu_collections 2.4.0, icu_locale_core 2.4.0, icu_normalizer 2.4.0, icu_normalizer_data 2.4.0, icu_properties 2.4.0, icu_properties_data 2.4.0, icu_provider 2.4.0, litemap 0.8.3, potential_utf 0.1.6, tinystr 0.8.5, writeable 0.6.4, yoke-derive 0.8.4, yoke 0.8.4, zerofrom-derive 0.1.8, zerofrom 0.1.8, zerotrie 0.2.5, zerovec-derive 0.11.7, zerovec 0.11.9
 
@@ -6271,7 +7774,7 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 
 
-[L152] zlib License
+[L191] zlib License
 ------------------------------------------------------------------------------
 Used by: foldhash 0.1.5, foldhash 0.2.0
 
@@ -6296,9 +7799,118 @@ the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 
-[L153] transcribe-cpp-sys: THIRD-PARTY-LICENSES.md
+[L192] security-framework: THIRD_PARTY
 ------------------------------------------------------------------------------
-Used by: transcribe-cpp-sys 0.4.1
+Used by: security-framework 3.7.0
+
+This project contains documentation adapted from Apple Inc.'s Security Framework
+under the following license:
+
+APPLE PUBLIC SOURCE LICENSE
+Version 2.0 -  August 6, 2003
+
+Please read this License carefully before downloading this software.  By downloading or using this software, you are agreeing to be bound by the terms of this License.  If you do not or cannot agree to the terms of this License, please do not download or use the software.
+
+Apple Note:  In January 2007, Apple changed its corporate name from "Apple Computer, Inc." to "Apple Inc."  This change has been reflected below and copyright years updated, but no other changes have been made to the APSL 2.0.
+
+1.  General; Definitions.  This License applies to any program or other work which Apple Inc. ("Apple") makes publicly available and which contains a notice placed by Apple identifying such program or work as "Original Code" and stating that it is subject to the terms of this Apple Public Source License version 2.0 ("License").  As used in this License:
+
+1.1  "Applicable Patent Rights" mean:  (a) in the case where Apple is the grantor of rights, (i) claims of patents that are now or hereafter acquired, owned by or assigned to Apple and (ii) that cover subject matter contained in the Original Code, but only to the extent necessary to use, reproduce and/or distribute the Original Code without infringement; and (b) in the case where You are the grantor of rights, (i) claims of patents that are now or hereafter acquired, owned by or assigned to You and (ii) that cover subject matter in Your Modifications, taken alone or in combination with Original Code.
+
+1.2 "Contributor" means any person or entity that creates or contributes to the creation of Modifications.
+
+1.3  "Covered Code" means the Original Code, Modifications, the combination of Original Code and any Modifications, and/or any respective portions thereof.
+
+1.4 "Externally Deploy" means: (a) to sublicense, distribute or otherwise make Covered Code available, directly or indirectly, to anyone other than You; and/or (b) to use Covered Code, alone or as part of a Larger Work, in any way to provide a service, including but not limited to delivery of content, through electronic communication with a client other than You.
+
+1.5 "Larger Work" means a work which combines Covered Code or portions thereof with code not governed by the terms of this License.
+
+1.6 "Modifications" mean any addition to, deletion from, and/or change to, the substance and/or structure of the Original Code, any previous Modifications, the combination of Original Code and any previous Modifications, and/or any respective portions thereof.  When code is released as a series of files, a Modification is:  (a) any addition to or deletion from the contents of a file containing Covered Code; and/or (b) any new file or other representation of computer program statements that contains any part of Covered Code. 
+
+1.7 "Original Code" means (a) the Source Code of a program or other work as originally made available by Apple under this License, including the Source Code of any updates or upgrades to such programs or works made available by Apple under this License, and that has been expressly identified by Apple as such in the header file(s) of such work; and (b) the object code compiled from such Source Code and originally made available by Apple under this License
+
+1.8 "Source Code" means the human readable form of a program or other work that is suitable for making modifications to it, including all modules it contains, plus any associated interface definition files, scripts used to control compilation and installation of an executable (object code).
+
+1.9 "You" or "Your" means an individual or a legal entity exercising rights under this License.  For legal entities, "You" or "Your" includes any entity which controls, is controlled by, or is under common control with, You, where "control" means (a) the power, direct or indirect, to cause the direction or management of such entity, whether by contract or otherwise, or (b) ownership of fifty percent (50%) or more of the outstanding shares or beneficial ownership of such entity.
+
+2.  Permitted Uses; Conditions & Restrictions.   Subject to the terms and conditions of this License, Apple hereby grants You, effective on the date You accept this License and download the Original Code, a world-wide, royalty-free, non-exclusive license, to the extent of Apple's Applicable Patent Rights and copyrights covering the Original Code, to do the following:
+
+2.1 Unmodified Code.  You may use, reproduce, display, perform, internally distribute within Your organization, and Externally Deploy verbatim, unmodified copies of the Original Code, for commercial or non-commercial purposes, provided that in each instance:
+
+(a) You must retain and reproduce in all copies of Original Code the copyright and other proprietary notices and disclaimers of Apple as they appear in the Original Code, and keep intact all notices in the Original Code that refer to this License; and
+
+(b)     You must include a copy of this License with every copy of Source Code of Covered Code and documentation You distribute or Externally Deploy, and You may not offer or impose any terms on such Source Code that alter or restrict this License or the recipients' rights hereunder, except as permitted under Section 6.
+
+2.2 Modified Code.  You may modify Covered Code and use, reproduce, display, perform, internally distribute within Your organization, and Externally Deploy Your Modifications and Covered Code, for commercial or non-commercial purposes, provided that in each instance You also meet all of these conditions:
+
+(a) You must satisfy all the conditions of Section 2.1 with respect to the Source Code of the Covered Code; 
+
+(b) You must duplicate, to the extent it does not already exist, the notice in Exhibit A in each file of the Source Code of all Your Modifications, and cause the modified files to carry prominent notices stating that You changed the files and the date of any change; and
+
+(c) If You Externally Deploy Your Modifications, You must make Source Code of all Your Externally Deployed Modifications either available to those to whom You have Externally Deployed Your Modifications, or publicly available.  Source Code of Your Externally Deployed Modifications must be released under the terms set forth in this License, including the license grants set forth in Section 3 below, for as long as you Externally Deploy the Covered Code or twelve (12) months from the date of initial External Deployment, whichever is longer. You should preferably distribute the Source Code of Your Externally Deployed Modifications electronically (e.g. download from a web site).
+
+2.3 Distribution of Executable Versions.  In addition, if You Externally Deploy Covered Code (Original Code and/or Modifications) in object code, executable form only, You must include a prominent notice, in the code itself as well as in related documentation, stating that Source Code of the Covered Code is available under the terms of this License with information on how and where to obtain such Source Code.  
+
+2.4 Third Party Rights.  You expressly acknowledge and agree that although Apple and each Contributor grants the licenses to their respective portions of the Covered Code set forth herein, no assurances are provided by Apple or any Contributor that the Covered Code does not infringe the patent or other intellectual property rights of any other entity. Apple and each Contributor disclaim any liability to You for claims brought by any other entity based on infringement of intellectual property rights or otherwise. As a condition to exercising the rights and licenses granted hereunder, You hereby assume sole responsibility to secure any other intellectual property rights needed, if any. For example, if a third party patent license is required to allow You to distribute the Covered Code, it is Your responsibility to acquire that license before distributing the Covered Code.
+
+3.  Your Grants.  In consideration of, and as a condition to, the licenses granted to You under this License, You hereby grant to any person or entity receiving or distributing Covered Code under this License a non-exclusive, royalty-free, perpetual, irrevocable license, under Your Applicable Patent Rights and other intellectual property rights (other than patent) owned or controlled by You, to use, reproduce, display, perform, modify, sublicense, distribute and Externally Deploy Your Modifications of the same scope and extent as Apple's licenses under Sections 2.1 and 2.2 above.  
+
+4.  Larger Works.  You may create a Larger Work by combining Covered Code with other code not governed by the terms of this License and distribute the Larger Work as a single product.  In each such instance, You must make sure the requirements of this License are fulfilled for the Covered Code or any portion thereof. 
+
+5.  Limitations on Patent License.   Except as expressly stated in Section 2, no other patent rights, express or implied, are granted by Apple herein.  Modifications and/or Larger Works may require additional patent licenses from Apple which Apple may grant in its sole discretion.  
+
+6.  Additional Terms.  You may choose to offer, and to charge a fee for, warranty, support, indemnity or liability obligations and/or other rights consistent with the scope of the license granted herein ("Additional Terms") to one or more recipients of Covered Code. However, You may do so only on Your own behalf and as Your sole responsibility, and not on behalf of Apple or any Contributor. You must obtain the recipient's agreement that any such Additional Terms are offered by You alone, and You hereby agree to indemnify, defend and hold Apple and every Contributor harmless for any liability incurred by or claims asserted against Apple or such Contributor by reason of any such Additional Terms. 
+
+7.  Versions of the License.  Apple may publish revised and/or new versions of this License from time to time.  Each version will be given a distinguishing version number.  Once Original Code has been published under a particular version of this License, You may continue to use it under the terms of that version. You may also choose to use such Original Code under the terms of any subsequent version of this License published by Apple.  No one other than Apple has the right to modify the terms applicable to Covered Code created under this License.  
+
+8.  NO WARRANTY OR SUPPORT.  The Covered Code may contain in whole or in part pre-release, untested, or not fully tested works.  The Covered Code may contain errors that could cause failures or loss of data, and may be incomplete or contain inaccuracies.  You expressly acknowledge and agree that use of the Covered Code, or any portion thereof, is at Your sole and entire risk.  THE COVERED CODE IS PROVIDED "AS IS" AND WITHOUT WARRANTY, UPGRADES OR SUPPORT OF ANY KIND AND APPLE AND APPLE'S LICENSOR(S) (COLLECTIVELY REFERRED TO AS "APPLE" FOR THE PURPOSES OF SECTIONS 8 AND 9) AND ALL CONTRIBUTORS EXPRESSLY DISCLAIM ALL WARRANTIES AND/OR CONDITIONS, EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES AND/OR CONDITIONS OF MERCHANTABILITY, OF SATISFACTORY QUALITY, OF FITNESS FOR A PARTICULAR PURPOSE, OF ACCURACY, OF QUIET ENJOYMENT, AND NONINFRINGEMENT OF THIRD PARTY RIGHTS.  APPLE AND EACH CONTRIBUTOR DOES NOT WARRANT AGAINST INTERFERENCE WITH YOUR ENJOYMENT OF THE COVERED CODE, THAT THE FUNCTIONS CONTAINED IN THE COVERED CODE WILL MEET YOUR REQUIREMENTS, THAT THE OPERATION OF THE COVERED CODE WILL BE UNINTERRUPTED OR ERROR-FREE, OR THAT DEFECTS IN THE COVERED CODE WILL BE CORRECTED.  NO ORAL OR WRITTEN INFORMATION OR ADVICE GIVEN BY APPLE, AN APPLE AUTHORIZED REPRESENTATIVE OR ANY CONTRIBUTOR SHALL CREATE A WARRANTY.  You acknowledge that the Covered Code is not intended for use in the operation of nuclear facilities, aircraft navigation, communication systems, or air traffic control machines in which case the failure of the Covered Code could lead to death, personal injury, or severe physical or environmental damage.
+
+9.  LIMITATION OF LIABILITY. TO THE EXTENT NOT PROHIBITED BY LAW, IN NO EVENT SHALL APPLE OR ANY CONTRIBUTOR BE LIABLE FOR ANY INCIDENTAL, SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES ARISING OUT OF OR RELATING TO THIS LICENSE OR YOUR USE OR INABILITY TO USE THE COVERED CODE, OR ANY PORTION THEREOF, WHETHER UNDER A THEORY OF CONTRACT, WARRANTY, TORT (INCLUDING NEGLIGENCE), PRODUCTS LIABILITY OR OTHERWISE, EVEN IF APPLE OR SUCH CONTRIBUTOR HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES AND NOTWITHSTANDING THE FAILURE OF ESSENTIAL PURPOSE OF ANY REMEDY. SOME JURISDICTIONS DO NOT ALLOW THE LIMITATION OF LIABILITY OF INCIDENTAL OR CONSEQUENTIAL DAMAGES, SO THIS LIMITATION MAY NOT APPLY TO YOU. In no event shall Apple's total liability to You for all damages (other than as may be required by applicable law) under this License exceed the amount of fifty dollars ($50.00).
+
+10. Trademarks.  This License does not grant any rights to use the trademarks or trade names  "Apple", "Mac", "Mac OS", "QuickTime", "QuickTime Streaming Server" or any other trademarks, service marks, logos or trade names belonging to Apple (collectively "Apple Marks") or to any trademark, service mark, logo or trade name belonging to any Contributor.  You agree not to use any Apple Marks in or as part of the name of products derived from the Original Code or to endorse or promote products derived from the Original Code other than as expressly permitted by and in strict compliance at all times with Apple's third party trademark usage guidelines which are posted at http://www.apple.com/legal/guidelinesfor3rdparties.html.  
+
+11. Ownership. Subject to the licenses granted under this License, each Contributor retains all rights, title and interest in and to any Modifications made by such Contributor.  Apple retains all rights, title and interest in and to the Original Code and any Modifications made by or on behalf of Apple ("Apple Modifications"), and such Apple Modifications will not be automatically subject to this License.  Apple may, at its sole discretion, choose to license such Apple Modifications under this License, or on different terms from those contained in this License or may choose not to license them at all.  
+
+12. Termination.  
+
+12.1    Termination.  This License and the rights granted hereunder will terminate:
+
+(a) automatically without notice from Apple if You fail to comply with any term(s) of this License and fail to cure such breach within 30 days of becoming aware of such breach;
+(b) immediately in the event of the circumstances described in Section 13.5(b); or
+(c) automatically without notice from Apple if You, at any time during the term of this License, commence an action for patent infringement against Apple; provided that Apple did not first commence an action for patent infringement against You in that instance.
+
+12.2    Effect of Termination.  Upon termination, You agree to immediately stop any further use, reproduction, modification, sublicensing and distribution of the Covered Code.  All sublicenses to the Covered Code which have been properly granted prior to termination shall survive any termination of this License.  Provisions which, by their nature, should remain in effect beyond the termination of this License shall survive, including but not limited to Sections 3, 5, 8, 9, 10, 11, 12.2 and 13.  No party will be liable to any other for compensation, indemnity or damages of any sort solely as a result of terminating this License in accordance with its terms, and termination of this License will be without prejudice to any other right or remedy of any party.
+
+13.     Miscellaneous.
+
+13.1    Government End Users.   The Covered Code is a "commercial item" as defined in FAR 2.101.  Government software and technical data rights in the Covered Code include only those rights customarily provided to the public as defined in this License. This customary commercial license in technical data and software is provided in accordance with FAR 12.211 (Technical Data) and 12.212 (Computer Software) and, for Department of Defense purchases, DFAR 252.227-7015 (Technical Data -- Commercial Items) and 227.7202-3 (Rights in Commercial Computer Software or Computer Software Documentation).  Accordingly, all U.S. Government End Users acquire Covered Code with only those rights set forth herein.
+
+13.2    Relationship of Parties.  This License will not be construed as creating an agency, partnership, joint venture or any other form of legal association between or among You, Apple or any Contributor, and You will not represent to the contrary, whether expressly, by implication, appearance or otherwise.
+
+13.3    Independent Development.   Nothing in this License will impair Apple's right to acquire, license, develop, have others develop for it, market and/or distribute technology or products that perform the same or similar functions as, or otherwise compete with, Modifications, Larger Works, technology or products that You may develop, produce, market or distribute.
+
+13.4    Waiver; Construction.  Failure by Apple or any Contributor to enforce any provision of this License will not be deemed a waiver of future enforcement of that or any other provision.  Any law or regulation which provides that the language of a contract shall be construed against the drafter will not apply to this License.
+
+13.5    Severability.  (a) If for any reason a court of competent jurisdiction finds any provision of this License, or portion thereof, to be unenforceable, that provision of the License will be enforced to the maximum extent permissible so as to effect the economic benefits and intent of the parties, and the remainder of this License will continue in full force and effect.  (b) Notwithstanding the foregoing, if applicable law prohibits or restricts You from fully and/or specifically complying with Sections 2 and/or 3 or prevents the enforceability of either of those Sections, this License will immediately terminate and You must immediately discontinue any use of the Covered Code and destroy all copies of it that are in your possession or control.
+
+13.6    Dispute Resolution.  Any litigation or other dispute resolution between You and Apple relating to this License shall take place in the Northern District of California, and You and Apple hereby consent to the personal jurisdiction of, and venue in, the state and federal courts within that District with respect to this License. The application of the United Nations Convention on Contracts for the International Sale of Goods is expressly excluded.
+
+13.7    Entire Agreement; Governing Law.  This License constitutes the entire agreement between the parties with respect to the subject matter hereof.  This License shall be governed by the laws of the United States and the State of California, except that body of California law concerning conflicts of law. 
+
+Where You are located in the province of Quebec, Canada, the following clause applies:  The parties hereby confirm that they have requested that this License and all related documents be drafted in English.  Les parties ont exigé que le présent contrat et tous les documents connexes soient rédigés en anglais.
+
+EXHIBIT A. 
+
+"Portions Copyright (c) 1999-2007 Apple Inc.  All Rights Reserved.
+
+This file contains Original Code and/or Modifications of Original Code as defined in and that are subject to the Apple Public Source License Version 2.0 (the 'License').  You may not use this file except in compliance with the License.  Please obtain a copy of the License at http://www.opensource.apple.com/apsl/ and read it before using this file.
+
+The Original Code and all software distributed under the License are distributed on an 'AS IS' basis, WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESS OR IMPLIED, AND APPLE HEREBY DISCLAIMS ALL SUCH WARRANTIES, INCLUDING WITHOUT LIMITATION, ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, QUIET ENJOYMENT OR NON-INFRINGEMENT.  Please see the License for the specific language governing rights and limitations under the License."
+
+
+[L193] transcribe-cpp-sys: THIRD-PARTY-LICENSES.md
+------------------------------------------------------------------------------
+Used by: transcribe-cpp-sys 0.6.0
 
 # Third-party licenses
 
@@ -6428,7 +8040,7 @@ SOFTWARE.
 ```
 
 
-[L154] MIT License
+[L194] MIT License
 ------------------------------------------------------------------------------
 Used by: @tauri-apps/plugin-dialog 2.8.3, @tauri-apps/plugin-opener 2.7.2
 
@@ -6452,7 +8064,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTI
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[L155] MIT
+[L195] MIT
 ------------------------------------------------------------------------------
 Used by: js-tokens 4.0.0
 
@@ -6479,7 +8091,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L156] MIT
+[L196] MIT
 ------------------------------------------------------------------------------
 Used by: loose-envify 1.4.0
 
@@ -6506,7 +8118,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[L157] ISC
+[L197] ISC
 ------------------------------------------------------------------------------
 Used by: lucide-react 0.542.0
 
@@ -6551,7 +8163,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[L158] MIT
+[L198] MIT
 ------------------------------------------------------------------------------
 Used by: react 18.3.1, react-dom 18.3.1, scheduler 0.23.2
 
@@ -6576,395 +8188,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-
-[L159] MIT
-------------------------------------------------------------------------------
-Used by: getrandom 0.2.17
-
-Copyright (c) 2018-2024 The rust-random Project Developers
-Copyright (c) 2014 The Rust Project Developers
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-
-[L160] ISC AND Apache-2.0 AND MIT
-------------------------------------------------------------------------------
-Used by: ring 0.17.14
-
-*ring* uses an "ISC" license, like BoringSSL used to use, for new code
-files. See LICENSE-other-bits for the text of that license.
-
-See LICENSE-BoringSSL for code that was sourced from BoringSSL under the
-Apache 2.0 license. Some code that was sourced from BoringSSL under the ISC
-license. In each case, the license info is at the top of the file.
-
-See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
-for the license to code that was sourced from the once_cell project.
-
-Copyright 2015-2025 Brian Smith.
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
-SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
-OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
-CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-   1. Definitions.
-
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-
-   APPENDIX: How to apply the Apache License to your work.
-
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "[]"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
-
-   Copyright [yyyy] [name of copyright owner]
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
-
-
-Licenses for support code
--------------------------
-
-Parts of the TLS test suite are under the Go license. This code is not included
-in BoringSSL (i.e. libcrypto and libssl) when compiled, however, so
-distributing code linked against BoringSSL does not trigger this license:
-
-Copyright (c) 2009 The Go Authors. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-   * Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above
-copyright notice, this list of conditions and the following disclaimer
-in the documentation and/or other materials provided with the
-distribution.
-   * Neither the name of Google Inc. nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-
-BoringSSL uses the Chromium test infrastructure to run a continuous build,
-trybots etc. The scripts which manage this, and the script for generating build
-metadata, are under the Chromium license. Distributing code linked against
-BoringSSL does not trigger this license.
-
-Copyright 2015 The Chromium Authors. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-   * Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above
-copyright notice, this list of conditions and the following disclaimer
-in the documentation and/or other materials provided with the
-distribution.
-   * Neither the name of Google Inc. nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHOR OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-The Apache License, Version 2.0 (Apache-2.0)
-
-Copyright 2015-2020 the fiat-crypto authors (see the AUTHORS file)
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-
-[L161] ISC
-------------------------------------------------------------------------------
-Used by: untrusted 0.9.0
-
-// Copyright 2015-2016 Brian Smith.
-//
-// Permission to use, copy, modify, and/or distribute this software for any
-// purpose with or without fee is hereby granted, provided that the above
-// copyright notice and this permission notice appear in all copies.
-//
-// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHORS DISCLAIM ALL WARRANTIES
-// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR
-// ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-// ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-// OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

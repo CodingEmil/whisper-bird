@@ -5,7 +5,7 @@
 #   .\scripts\test.ps1 -Quick     ohne Modelle, in rund einer Minute
 #   .\scripts\test.ps1 -Hardware  zusätzlich Mikrofon und System-Audio (spielt 11 s Ton ab)
 #
-# Der erste Lauf lädt Testaudio und Sortformer (~180 MB) nach src-tauri\target\test-fixtures.
+# Der erste Lauf lädt Testaudio und Nemotron 3 (~150 MB) nach src-tauri\target\test-fixtures.
 # Am Ende stehen die Kennzahlen der End-to-End-Tests neben denen des letzten Laufs.
 param([switch]$Quick, [switch]$Hardware)
 
@@ -64,7 +64,7 @@ if (-not $Quick) {
         Move-Item "$reports\e2e" "$reports\e2e-previous"
     }
     if (-not (Test-Path "$tauri\target\test-fixtures\models")) {
-        Write-Host 'Erster Lauf: Testaudio und Sortformer werden geladen (~180 MB).' -ForegroundColor Yellow
+        Write-Host 'Erster Lauf: Testaudio und Nemotron 3 werden geladen (~150 MB).' -ForegroundColor Yellow
     }
     $e2eArgs = @('test', '--lib', 'e2e::', '--', '--ignored', '--test-threads=1')
     if (-not $Hardware) { $e2eArgs += @('--skip', 'e2e::hardware') }

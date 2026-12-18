@@ -48,14 +48,14 @@ bricht ab.
 
 | | |
 |---|---|
-| **Meetings** | Mikrofon und/oder PC-Audio (Windows: WASAPI-Loopback, macOS ab 14.6: Core-Audio-Process-Tap), Live-Transkript, danach Sprechererkennung (Sortformer), umbenennbare Sprecher, automatische Notizen, Export als PDF oder Text. Mit beiden Quellen bleiben die Spuren getrennt: Das Mikrofon ist „Ich“ (Lautsprecher-Echo wird mit WebRTC AEC3 abgezogen und Reste herausgefiltert), nur die Gegenseite wird nach Sprechern aufgeteilt. |
+| **Meetings** | Mikrofon und/oder PC-Audio (Windows: WASAPI-Loopback, macOS ab 14.6: Core-Audio-Process-Tap), Live-Transkript, danach Sprechererkennung (Nemotron 3, bis zu 8 Sprecher), umbenennbare Sprecher, automatische Notizen, Export als PDF oder Text. Mit beiden Quellen bleiben die Spuren getrennt: Das Mikrofon ist „Ich“ (Lautsprecher-Echo wird mit WebRTC AEC3 abgezogen und Reste herausgefiltert), nur die Gegenseite wird nach Sprechern aufgeteilt. |
 | **Dateien** | Audio, Video oder ganze Ordner per Drag & Drop – eine Textdatei pro Aufnahme, im Hintergrund mit Fortschritt. |
 
 ### Modelle & Enhance
 
 | | |
 |---|---|
-| **Spracherkennung** | Parakeet Ultra (Standard), Parakeet v3, Qwen3-ASR 1.7B/0.6B, Canary 1B v2, Parakeet English, Whisper Tiny bis Large v3 – lokal über transcribe.cpp, auf der GPU per Vulkan (Windows) bzw. Metal (Mac). |
+| **Spracherkennung** | Parakeet Ultra (Standard), Parakeet v3, Cohere Transcribe 2, Qwen3-ASR 1.7B/0.6B, Canary 1B v2, Parakeet English, Whisper Tiny bis Large v3 – lokal über transcribe.cpp, auf der GPU per Vulkan (Windows) bzw. Metal (Mac). |
 | **Enhance** | Grammatik, Zeichensetzung, Füllwörter, Selbstkorrekturen und app-gerechte Formatierung (E-Mail, Chat, Code …). Immer an oder über einen zweiten Shortcut. Fällt bei Fehlern auf den Rohtext zurück. |
 
 Enhance läuft über einen dieser Anbieter:
@@ -176,7 +176,7 @@ Die Tests in `src-tauri/src/e2e/` arbeiten mit echtem Audio:
 - **Getrennte Spuren:** Derselbe Dialog, aber ein Sprecher am Mikrofon und einer im PC-Audio, das zusätzlich als Echo ins Mikrofon zurückläuft. Erwartet: „Ich“ und ein Sprecher der Gegenseite, ohne Echo-Text bei „Ich“.
 - **Echtes Geräte-Echo:** Vier echte Aufnahmen aus der Microsoft AEC Challenge (PC-Audio und was das Gerätemikrofon davon mithört, bis 600 ms Verzögerung), dazwischen eigene Beiträge gleich laut wie das Echo. Kein Wort der Gegenseite darf bei „Ich“ landen.
 
-Der erste Lauf lädt Testaudio und Sortformer (~180 MB, mit Prüfsumme) nach
+Der erste Lauf lädt Testaudio und Nemotron 3 (~150 MB, mit Prüfsumme) nach
 `src-tauri\target\test-fixtures`. Bereits installierte Modelle der App werden nur gelesen,
 Einstellungen und Verlauf bleiben unberührt. Am Ende stehen die Kennzahlen neben denen des
 letzten Laufs, so fällt eine schleichende Verschlechterung auf.

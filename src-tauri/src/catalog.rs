@@ -54,6 +54,8 @@ const QWEN30: &[&str] = &[
     "hi", "ms", "nl", "sv", "da", "fi", "pl", "cs", "fil", "fa", "el", "ro", "hu", "mk",
 ];
 
+const COHERE14: &[&str] = &["en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"];
+
 const WHISPER: &[&str] = &[
     "af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da",
     "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi",
@@ -100,10 +102,27 @@ pub static MODELS: &[ModelInfo] = &[
         recommended: false,
     },
     ModelInfo {
+        id: "cohere-transcribe-2.0",
+        name: "Cohere Transcribe 2",
+        description_de: "Am genauesten, auch auf Deutsch. 14 Sprachen. Braucht eine GPU, ideal für Meetings und Dateien.",
+        description_en: "Most accurate. 14 languages. Needs a GPU, ideal for meetings and files.",
+        kind: ModelKind::Asr,
+        family: "cohere_v2",
+        repo: "handy-computer/cohere-transcribe-2.0-gguf",
+        revision: "c5ee570b152bafdede71a08da15a10526d889209",
+        filename: "cohere-transcribe-2.0-Q8_0.gguf",
+        size: 2_352_361_856,
+        sha256: "5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca",
+        languages: COHERE14,
+        speed: 2,
+        accuracy: 5,
+        recommended: false,
+    },
+    ModelInfo {
         id: "Qwen3-ASR-1.7B",
         name: "Qwen3-ASR 1.7B",
-        description_de: "Höchste Genauigkeit. 30 Sprachen inkl. Chinesisch, Japanisch, Koreanisch.",
-        description_en: "Highest accuracy. 30 languages incl. Chinese, Japanese, Korean.",
+        description_de: "Sehr genau. 30 Sprachen inkl. Chinesisch, Japanisch, Koreanisch.",
+        description_en: "Very accurate. 30 languages incl. Chinese, Japanese, Korean.",
         kind: ModelKind::Asr,
         family: "qwen3_asr",
         repo: "handy-computer/Qwen3-ASR-1.7B-gguf",
@@ -287,10 +306,27 @@ pub static MODELS: &[ModelInfo] = &[
         recommended: true,
     },
     ModelInfo {
+        id: "nemotron-3-diarization",
+        name: "Nemotron 3 (Sprechererkennung)",
+        description_de: "Erkennt bis zu 8 Sprecher in Meetings.",
+        description_en: "Detects up to 8 speakers in meetings.",
+        kind: ModelKind::Diarize,
+        family: "nemotron3_diar",
+        repo: "handy-computer/Nemotron-3-Diarization-gguf",
+        revision: "dfb4385f5adcd8a108821404b787dbf3835b4590",
+        filename: "Nemotron-3-Diarization-Q8_0.gguf",
+        size: 108_664_384,
+        sha256: "8bb6dbb3de10c94f2b413e83e0219f6a7c4a86e3a9be3074e2b46e17b9770028",
+        languages: &[],
+        speed: 5,
+        accuracy: 5,
+        recommended: true,
+    },
+    ModelInfo {
         id: "sortformer-4spk",
         name: "Sortformer (Sprechererkennung)",
-        description_de: "Erkennt bis zu 4 Sprecher in Meetings.",
-        description_en: "Detects up to 4 speakers in meetings.",
+        description_de: "Der Vorgänger von Nemotron 3. Erkennt bis zu 4 Sprecher.",
+        description_en: "The predecessor of Nemotron 3. Detects up to 4 speakers.",
         kind: ModelKind::Diarize,
         family: "sortformer",
         repo: "handy-computer/diar_streaming_sortformer_4spk-v2.1-gguf",
@@ -301,7 +337,7 @@ pub static MODELS: &[ModelInfo] = &[
         languages: &[],
         speed: 5,
         accuracy: 4,
-        recommended: true,
+        recommended: false,
     },
     ModelInfo {
         id: "gemma-4-e4b",
@@ -344,4 +380,6 @@ pub fn find(id: &str) -> Option<&'static ModelInfo> {
 }
 
 pub const VAD_MODEL: &str = "silero-vad-v6.2";
-pub const DIARIZE_MODEL: &str = "sortformer-4spk";
+pub const DIARIZE_MODEL: &str = "nemotron-3-diarization";
+/// Bis Version 0.2.7 das Modell der Sprechererkennung; springt ein, bis das neue geladen ist.
+pub const DIARIZE_FALLBACK: &str = "sortformer-4spk";

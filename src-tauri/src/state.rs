@@ -94,6 +94,14 @@ impl AppState {
         self.model_file(id).map(|p| p.exists()).unwrap_or(false)
     }
 
+    /// Installiertes Modell für die Sprechererkennung, das neuere zuerst.
+    pub fn diarize_model(&self) -> Option<PathBuf> {
+        [catalog::DIARIZE_MODEL, catalog::DIARIZE_FALLBACK]
+            .iter()
+            .filter_map(|id| self.model_file(id))
+            .find(|p| p.exists())
+    }
+
     /// Spracherkennung mit dieser ID, falls installiert bzw. (remote) eingerichtet.
     fn asr_model(&self, s: &Settings, id: &str) -> Option<AsrModel> {
         if id == settings::REMOTE_ASR_MODEL {

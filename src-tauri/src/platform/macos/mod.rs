@@ -19,7 +19,7 @@ extern "C" {
 /// Lässt den Prozess beim folgenden `exit` enden, ohne die statischen C++-Destruktoren
 /// auszuführen. Der Destruktor des Metal-Geräts in ggml bricht mit `GGML_ASSERT` ab, solange
 /// noch Puffer eines Modells leben. Das lässt sich hier nicht zuverlässig vermeiden: Das
-/// Sortformer-Modell gehört einem Meeting-Thread, und das Spracherkennungsmodell bleibt
+/// Diarisierungsmodell gehört einem Meeting-Thread, und das Spracherkennungsmodell bleibt
 /// während einer Transkription gesperrt, sodass ein Entladen das Beenden blockieren würde.
 ///
 /// `atexit` arbeitet in umgekehrter Reihenfolge. Das hier zuletzt Registrierte läuft also vor

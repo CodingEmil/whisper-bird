@@ -49,16 +49,16 @@ aec3 = "0.4"
 # Spracherkennung auf der GPU: Vulkan unter Windows (siehe unten), Metal auf
 # Apple Silicon. Intel-Macs laufen auf der CPU (wie bei Handy).
 [target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies.transcribe-cpp]
-version = "0.4.1"
+version = "0.6.0"
 default-features = false
 features = ["metal"]
 
 [target.'cfg(not(any(windows, all(target_os = "macos", target_arch = "aarch64"))))'.dependencies.transcribe-cpp]
-version = "0.4.1"
+version = "0.6.0"
 default-features = false
 
 [target.'cfg(windows)'.dependencies]
-transcribe-cpp = { version = "0.4.1", default-features = false, features = ["vulkan"] }
+transcribe-cpp = { version = "0.6.0", default-features = false, features = ["vulkan"] }
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_Globalization",

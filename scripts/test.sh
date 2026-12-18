@@ -6,7 +6,7 @@
 #   scripts/test.sh --quick     ohne Modelle, in rund einer Minute
 #   scripts/test.sh --hardware  zusätzlich Mikrofon und System-Audio (spielt 11 s Ton ab)
 #
-# Der erste Lauf lädt Testaudio und Sortformer (~180 MB) nach src-tauri/target/test-fixtures.
+# Der erste Lauf lädt Testaudio und Nemotron 3 (~150 MB) nach src-tauri/target/test-fixtures.
 # Die Kennzahlen der End-to-End-Tests stehen danach in src-tauri/target/test-reports/e2e,
 # die des vorigen Laufs in e2e-previous.
 set -u
