@@ -61,7 +61,7 @@ pub fn restore(snap: &Snapshot, expected: u32) {
 }
 
 /// Setzt Text. `transient`: von Zwischenablage-Managern nicht mitschneiden lassen.
-pub fn set_text(text: &str, transient: bool) -> anyhow::Result<u32> {
+pub fn set_text(text: &str, transient: bool) -> anyhow::Result<()> {
     autoreleasepool(|_| {
         let pb = board();
         let item = NSPasteboardItem::new();
@@ -79,7 +79,7 @@ pub fn set_text(text: &str, transient: bool) -> anyhow::Result<u32> {
         if !pb.writeObjects(&NSArray::from_retained_slice(&items)) {
             anyhow::bail!("Zwischenablage hat den Text abgelehnt");
         }
-        Ok(pb.changeCount() as u32)
+        Ok(())
     })
 }
 

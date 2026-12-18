@@ -113,7 +113,7 @@ mod imp {
     }
 
     /// Setzt Text. `transient`: von Zwischenablage-Verlauf (Win+V) und Cloud ausnehmen.
-    pub fn set_text(text: &str, transient: bool) -> anyhow::Result<u32> {
+    pub fn set_text(text: &str, transient: bool) -> anyhow::Result<()> {
         let _guard = open()?;
         unsafe {
             EmptyClipboard()?;
@@ -137,8 +137,7 @@ mod imp {
                 }
             }
         }
-        // Noch unter OpenClipboard lesen, bevor ein anderer Schreiber übernehmen kann.
-        Ok(sequence())
+        Ok(())
     }
 
     pub fn get_text() -> Option<String> {
@@ -157,6 +156,11 @@ mod imp {
 
 }
 
+/// Liegt genau dieser Text in der Zwischenablage?
+pub fn holds(text: &str) -> bool {
+    get_text().as_deref() == Some(text)
+}
+
 #[cfg(windows)]
 pub use imp::{get_text, restore, sequence, set_text, snapshot};
 
@@ -170,8 +174,8 @@ pub fn snapshot() -> Snapshot {
 #[cfg(not(any(windows, target_os = "macos")))]
 pub fn restore(_: &Snapshot, _: u32) {}
 #[cfg(not(any(windows, target_os = "macos")))]
-pub fn set_text(_: &str, _: bool) -> anyhow::Result<u32> {
-    Ok(0)
+pub fn set_text(_: &str, _: bool) -> anyhow::Result<()> {
+    Ok(())
 }
 #[cfg(not(any(windows, target_os = "macos")))]
 pub fn get_text() -> Option<String> {

@@ -380,7 +380,7 @@ pub fn reset_stats() -> CmdResult<()> {
 
 #[tauri::command]
 pub fn copy_text(text: String) -> CmdResult<()> {
-    crate::platform::clipboard::set_text(&text, false).map(|_| ()).map_err(err)
+    crate::platform::clipboard::set_text(&text, false).map_err(err)
 }
 
 /// Schickt eine Sekunde Stille an die Remote-Spracherkennung, mit den Werten aus dem Formular.

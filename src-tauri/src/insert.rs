@@ -47,22 +47,7 @@ pub fn insert_text(text: &str, target: &AppContext, opts: &InsertOptions) -> any
             if opts.keep_in_clipboard { clipboard::set_text(text, false)?; }
         }
         PasteMethod::Clipboard => {
-            let before = clipboard::sequence();
-            let snapshot = (!opts.keep_in_clipboard).then(clipboard::snapshot);
-            check_focus(target)?;
-            anyhow::ensure!(clipboard::sequence() == before, "Zwischenablage wurde geändert");
-            let own = clipboard::set_text(text, !opts.keep_in_clipboard)?;
-            std::thread::sleep(Duration::from_millis(25));
-            let result = check_focus(target).and_then(|_| {
-                anyhow::ensure!(clipboard::sequence() == own, "Zwischenablage wurde geändert");
-                input::paste();
-                Ok(())
-            });
-            if let Some(snapshot) = snapshot {
-                if result.is_ok() { std::thread::sleep(PASTE_SETTLE); }
-                clipboard::restore(&snapshot, own);
-            }
-            result?;
+            paste_via_clipboard(text, opts.keep_in_clipboard, || check_focus(target), input::paste)?;
         }
     }
     if opts.auto_enter {
@@ -73,26 +58,44 @@ pub fn insert_text(text: &str, target: &AppContext, opts: &InsertOptions) -> any
     Ok(())
 }
 
-/// Nur die erste Änderung nach Strg+C auswerten. Ohne Markierung die Zwischenablage nicht leeren.
+/// Legt den Text in die Zwischenablage, fügt ihn ein und gibt den vorherigen Inhalt zurück.
+/// Ob dort noch unser Text liegt, entscheidet der Inhalt: Die Sequenznummer erhöht Windows
+/// nach dem Schließen auch selbst, wenn es weitere Textformate ergänzt.
+fn paste_via_clipboard(
+    text: &str,
+    keep: bool,
+    check_target: impl Fn() -> anyhow::Result<()>,
+    paste: impl FnOnce(),
+) -> anyhow::Result<()> {
+    let snapshot = (!keep).then(clipboard::snapshot);
+    clipboard::set_text(text, !keep)?;
+    std::thread::sleep(Duration::from_millis(25));
+    let result = check_target().and_then(|_| {
+        anyhow::ensure!(clipboard::holds(text), "Zwischenablage wurde geändert");
+        paste();
+        Ok(())
+    });
+    if let Some(snapshot) = snapshot {
+        if result.is_ok() { std::thread::sleep(PASTE_SETTLE); }
+        let current = clipboard::sequence();
+        if clipboard::holds(text) { clipboard::restore(&snapshot, current); }
+    }
+    result
+}
+
+/// Markierung per Strg+C auslesen. Ohne Markierung bleibt die Zwischenablage unberührt.
 pub fn capture_selection(target: &AppContext) -> Option<String> {
     input::wait_modifiers_released(Duration::from_millis(1200));
-    let before = clipboard::sequence();
     let snapshot = clipboard::snapshot();
     check_focus(target).ok()?;
-    if clipboard::sequence() != before { return None; }
+    // Erst nach dem Sichern lesen: Schon das Auslesen kann die Nummer erhöhen.
+    let before = clipboard::sequence();
     input::copy();
     let start = Instant::now();
     while start.elapsed() < Duration::from_millis(600) {
         std::thread::sleep(Duration::from_millis(15));
-        let copied = clipboard::sequence();
-        if copied != before {
-            std::thread::sleep(Duration::from_millis(40));
-            return finish_capture(
-                check_focus(target).is_ok(),
-                || clipboard::sequence() == copied,
-                clipboard::get_text,
-                || clipboard::restore(&snapshot, copied),
-            );
+        if clipboard::sequence() != before {
+            return finish_capture(&snapshot, check_focus(target).is_ok());
         }
     }
     None
@@ -100,33 +103,59 @@ pub fn capture_selection(target: &AppContext) -> Option<String> {
 
 /// Kopierte Markierung übernehmen und die Zwischenablage zurückgeben, auch wenn das Ziel
 /// inzwischen den Fokus verloren hat. Hat der Nutzer selbst kopiert, bleibt sein Inhalt.
-fn finish_capture(
-    focused: bool,
-    unchanged: impl Fn() -> bool,
-    text: impl FnOnce() -> Option<String>,
-    restore: impl FnOnce(),
-) -> Option<String> {
-    let text = if focused && unchanged() { text() } else { None };
-    if !unchanged() { return None; }
-    restore();
-    text.filter(|t| !t.trim().is_empty())
+fn finish_capture(snapshot: &clipboard::Snapshot, focused: bool) -> Option<String> {
+    // Manche Apps setzen mehrere Formate nacheinander.
+    let mut copied = clipboard::sequence();
+    for _ in 0..8 {
+        std::thread::sleep(Duration::from_millis(40));
+        let now = clipboard::sequence();
+        if now == copied { break; }
+        copied = now;
+    }
+    let text = clipboard::get_text();
+    let current = clipboard::sequence();
+    if current != copied && clipboard::get_text() != text { return None; }
+    clipboard::restore(snapshot, current);
+    text.filter(|t| focused && !t.trim().is_empty())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// Mit der echten Zwischenablage. Ein einziger Test, weil alle dieselbe benutzen.
+    #[cfg(any(windows, target_os = "macos"))]
     #[test]
-    fn capture_restores_clipboard_after_focus_loss() {
-        let run = |focused, unchanged| {
-            let restored = std::cell::Cell::new(false);
-            let text = finish_capture(focused, || unchanged, || Some("Markierung".into()), || restored.set(true));
-            (text, restored.get())
-        };
-        assert_eq!(run(true, true), (Some("Markierung".into()), true));
-        assert_eq!(run(false, true), (None, true));
-        // Der Nutzer hat inzwischen selbst kopiert: nichts überschreiben.
-        assert_eq!(run(true, false), (None, false));
+    fn echte_zwischenablage_einfuegen_und_zurueckgeben() {
+        let pasted = std::cell::Cell::new(false);
+        let paste = || pasted.set(clipboard::holds("Diktat äöü\nZeile 2 "));
+        clipboard::set_text("vorher", false).unwrap();
+        paste_via_clipboard("Diktat äöü\nZeile 2 ", false, || Ok(()), paste).unwrap();
+        assert!(pasted.get(), "beim Einfügen lag nicht der diktierte Text bereit");
+        assert!(clipboard::holds("vorher"), "vorheriger Inhalt fehlt");
+
+        // Text soll in der Zwischenablage bleiben.
+        paste_via_clipboard("bleibt", true, || Ok(()), || {}).unwrap();
+        assert!(clipboard::holds("bleibt"));
+
+        // Ziel verliert den Fokus: nicht einfügen, aber zurückgeben.
+        let lost = || anyhow::bail!("Fokus verloren");
+        assert!(paste_via_clipboard("Diktat", false, lost, || panic!("eingefügt")).is_err());
+        assert!(clipboard::holds("bleibt"));
+
+        // Der Nutzer kopiert währenddessen selbst: nicht überschreiben.
+        let own_copy = || clipboard::set_text("eigene Kopie", false).unwrap();
+        paste_via_clipboard("Diktat", false, || Ok(()), own_copy).unwrap();
+        assert!(clipboard::holds("eigene Kopie"));
+
+        // Markierung auslesen, mit und ohne Fokus.
+        for focused in [true, false] {
+            let snapshot = clipboard::snapshot();
+            clipboard::set_text("Markierung", false).unwrap();
+            let text = finish_capture(&snapshot, focused);
+            assert_eq!(text.as_deref(), focused.then_some("Markierung"));
+            assert!(clipboard::holds("eigene Kopie"));
+        }
     }
 
     #[test]
