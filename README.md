@@ -255,6 +255,10 @@ src/
 
 ## Danksagungen & Lizenzen
 
+Whisper Bird steht unter der [MIT-Lizenz](LICENSE): Nutzen, Ändern und Weitergeben sind erlaubt,
+solange der Lizenztext dabeibleibt. Die Software kommt ohne Gewährleistung, die Haftung ist im
+Rahmen des Lizenztexts ausgeschlossen.
+
 Audioaufnahme, Hotkeys und Spracherkennung nutzen die MIT-lizenzierten Crates
 `handy-recorder`, `handy-keys` und `transcribe-cpp` aus dem
 [Handy](https://github.com/cjpais/Handy)-Projekt, das auch als Vorbild für die Mac-Version
