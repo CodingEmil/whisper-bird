@@ -347,6 +347,9 @@ fn parse(text: &str) -> Settings {
     if settings.enhance_keep_loaded.take() == Some(false) {
         settings.enhance_unload_after_min = 2;
     }
+    if let Some(command) = crate::enhance::cli::upgrade_command(&settings.enhance_cli_command) {
+        settings.enhance_cli_command = command.into();
+    }
     settings
 }
 
@@ -390,6 +393,13 @@ mod tests {
         let json = serde_json::to_string(&parse(r#"{"preserve_clipboard": false}"#)).unwrap();
         assert!(!json.contains("preserve_clipboard"));
         assert!(json.contains(r#""copy_to_clipboard":true"#));
+    }
+
+    #[test]
+    fn alte_cli_vorlage_mit_werkzeugen_wird_ersetzt() {
+        let command = |json: &str| parse(json).enhance_cli_command;
+        assert!(command(r#"{"enhance_cli_command": "claude -p --model haiku"}"#).contains("--tools \"\""));
+        assert_eq!(command(r#"{"enhance_cli_command": "claude -p --model opus"}"#), "claude -p --model opus");
     }
 
     #[test]

@@ -146,9 +146,13 @@ fn decode_symphonia(
     Ok(out)
 }
 
+/// Nur echte Medien-Container. Playlists und Skripte (HLS, concat …) könnten sonst weitere
+/// Dateien öffnen, unter Windows auch Netzwerkpfade samt Anmeldung am fremden Server.
+const FFMPEG_FORMATS: &str = "wav,w64,mp3,mov,aac,flac,ogg,asf,aiff,caf,matroska,avi,mpeg,mpegts,mpegvideo,amr,ac3,eac3";
+
 fn decode_ffmpeg(path: &Path, cancel: &AtomicBool) -> anyhow::Result<Vec<f32>> {
     let mut cmd = tokio::process::Command::new("ffmpeg");
-    cmd.args(["-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe", "-i"])
+    cmd.args(["-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe", "-format_whitelist", FFMPEG_FORMATS, "-i"])
         .arg(path)
         .args(["-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"]);
     #[cfg(windows)]
