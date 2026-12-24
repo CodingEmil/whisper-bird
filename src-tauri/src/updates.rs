@@ -144,6 +144,12 @@ struct Asset {
     digest: Option<String>,
 }
 
+/// Mac-Versionen erscheinen seltener: Dort zählen nur Releases, denen eine .dmg beiliegt.
+fn for_platform(mut releases: Vec<Release>, mac: bool) -> Vec<Release> {
+    releases.retain(|r| !mac || r.assets.iter().any(|a| a.name.ends_with(".dmg")));
+    releases
+}
+
 /// Neueste Version über `current`. Vorabversionen zählen nur, wenn schon eine läuft.
 fn newer(releases: Vec<Release>, current: &Version) -> Option<(Version, Release)> {
     let beta = !current.pre.is_empty();
@@ -272,7 +278,7 @@ pub async fn check() {
                     .and_then(|r| r.body.as_deref())
                     .map(release_notes)
                     .unwrap_or_default();
-                let found = newer(releases, &up.current);
+                let found = newer(for_platform(releases, cfg!(target_os = "macos")), &up.current);
                 if let Some((v, _)) = &found {
                     log::info!("Update verfügbar: {v}");
                 }
@@ -632,6 +638,20 @@ mod tests {
         assert_eq!(pick(all(), "0.1.0-beta.4").as_deref(), Some("0.3.0-beta.1"));
         // Die stabile Version folgt auf ihre Betas.
         assert_eq!(pick(vec![release("v0.1.0", false)], "0.1.0-beta.4").as_deref(), Some("0.1.0"));
+    }
+
+    #[test]
+    fn mac_ueberspringt_releases_ohne_dmg() {
+        let all = || {
+            let mut mac = release("v0.3.0", false);
+            mac.assets = vec![Asset {
+                name: "Whisper.Bird_0.3.0_aarch64.dmg".into(), browser_download_url: String::new(), size: 1, digest: None,
+            }];
+            vec![release("v0.3.1", false), mac]
+        };
+        assert_eq!(pick(for_platform(all(), true), "0.2.8").as_deref(), Some("0.3.0"));
+        assert_eq!(pick(for_platform(all(), true), "0.3.0"), None);
+        assert_eq!(pick(for_platform(all(), false), "0.2.8").as_deref(), Some("0.3.1"));
     }
 
     #[test]

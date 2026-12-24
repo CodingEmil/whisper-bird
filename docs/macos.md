@@ -8,7 +8,8 @@ mehr nötig als bei anderen Apps. Das dauert etwa zwei Minuten und kommt bei jed
 ## 1. Herunterladen und installieren
 
 1. Unter [**Releases**](https://github.com/CodingEmil/whisper-bird/releases/latest) die Datei
-   `Whisper.Bird_…_aarch64.dmg` herunterladen.
+   `Whisper.Bird_…_aarch64.dmg` herunterladen. Mac-Versionen erscheinen seltener als die für
+   Windows. Fehlt die Datei, führt der Hinweis zu macOS im Release zur letzten Mac-Version.
 2. Die `.dmg` per Doppelklick öffnen und **Whisper Bird** in den Ordner **Programme** ziehen.
 3. Das Fenster der `.dmg` schließen. Im Finder lässt sie sich links neben dem Laufwerksnamen
    auswerfen.

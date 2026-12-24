@@ -1,16 +1,23 @@
-# Baut die Windows-Exe (Installer + portable Zip) und die Mac-App (.dmg, Apple Silicon).
+# Baut die Windows-Exe (Installer + portable Zip) und nur auf Wunsch die Mac-App (.dmg, Apple Silicon).
 # - Manuell: Actions → Build → "Run workflow" (oder `gh workflow run build.yml`)
 #   → Ergebnis als Artifacts am Workflow-Lauf. Mit „release“ zusätzlich ein GitHub Release
 #   samt Tag `v<Version aus tauri.conf.json>` auf dem gebauten Commit (wie beim Tag-Push).
-# - Tag `vX.Y.Z` pushen → zusätzlich GitHub Release mit allen Dateien, sobald beide
-#   Builds grün sind. `vX.Y.Z-beta.N` wird als Vorabversion veröffentlicht.
+# - Tag `vX.Y.Z` pushen → zusätzlich GitHub Release, sobald der Windows-Build grün ist.
+#   `vX.Y.Z-beta.N` wird als Vorabversion veröffentlicht.
+# - Mac-Version nachziehen: `gh workflow run build.yml --ref vX.Y.Z -f platform=macos`
+#   baut nur die .dmg und hängt sie an das bestehende Release dieses Tags.
 name: Build
 
 on:
   workflow_dispatch:
     inputs:
+      platform:
+        description: "Was bauen? macos auf einem Tag ergänzt dessen Release"
+        type: choice
+        options: [windows, macos, beide]
+        default: windows
       release:
-        description: "Release mit Tag v<Version> anlegen"
+        description: "Release mit Tag v<Version> anlegen (nicht mit macos allein)"
         type: boolean
         default: false
   push:
@@ -20,11 +27,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}
+  # Je Plattform getrennt: Ein nachgezogener Mac-Build bricht den Windows-Build nicht ab.
+  group: build-${{ github.ref }}-${{ inputs.platform || 'windows' }}
   cancel-in-progress: true
 
 jobs:
   windows:
+    if: inputs.platform != 'macos'
     runs-on: windows-latest
     timeout-minutes: 90
     env:
@@ -157,6 +166,7 @@ jobs:
   # Mac-App für Apple Silicon. Nicht notarisiert (ad hoc signiert): Beim ersten Start
   # muss man sie einmal freigeben, siehe docs/macos.md.
   macos:
+    if: inputs.platform == 'macos' || inputs.platform == 'beide'
     runs-on: macos-latest
     timeout-minutes: 90
 
@@ -213,9 +223,41 @@ jobs:
           name: whisper-bird-${{ steps.cfg.outputs.version }}-macos
           path: out/*
 
-  # Erst wenn Windows und Mac gebaut sind: ein Release mit allen Dateien.
+  # Mac-App an das bestehende Release des Tags hängen und den Hinweis in dessen Text anpassen.
+  macos-nachziehen:
+    if: inputs.platform == 'macos' && startsWith(github.ref, 'refs/tags/v')
+    needs: macos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Release ergänzen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          tag: ${{ github.ref_name }}
+        run: |
+          gh release upload "$tag" out/*.dmg --clobber
+          # Nur die macOS-Zeile ersetzen; die Update-Signaturen im Text müssen bleiben.
+          note=$(bash scripts/mac-note.sh "$tag" ja)
+          gh release view "$tag" --json body -q .body > alt.md
+          NOTE="$note" awk '/^\*\*macOS\*\*/ { print ENVIRON["NOTE"]; next } { print }' alt.md > neu.md
+          gh release edit "$tag" --notes-file neu.md
+
+  # Erst wenn alle angeforderten Builds grün sind. Ohne Mac-Build ist dessen Job übersprungen.
   release:
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.release
+    if: >-
+      !cancelled() && needs.windows.result == 'success'
+      && (needs.macos.result == 'success' || needs.macos.result == 'skipped')
+      && (startsWith(github.ref, 'refs/tags/v') || inputs.release)
     needs: [windows, macos]
     runs-on: ubuntu-latest
     environment: update-signing
@@ -271,7 +313,7 @@ jobs:
             echo
             echo "**Windows:** Installer (\`*-setup.exe\`) oder portable Zip. Ohne Authenticode: Windows SmartScreen zeigt beim ersten Start „Unbekannter Herausgeber“ → Weitere Informationen → Trotzdem ausführen."
             echo
-            echo "**macOS** (Apple Silicon, ab macOS 12): \`*_aarch64.dmg\`. Nicht notarisiert: Beim ersten Start einmal unter Systemeinstellungen → Datenschutz & Sicherheit → Trotzdem öffnen freigeben. Schritt für Schritt: [Installation auf dem Mac](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/macos.md)."
+            bash scripts/mac-note.sh "$tag" "$(compgen -G 'out/*.dmg' >/dev/null && echo ja || echo nein)"
             if [[ -n "$prev" ]]; then
               echo
               echo "**Alle Änderungen**: https://github.com/$GITHUB_REPOSITORY/compare/$prev...$tag"
