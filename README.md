@@ -208,7 +208,8 @@ Version, installiert wird sie [von Hand](docs/macos.md#auf-eine-neue-version-upd
 </details>
 
 Nichts dabei? Schreib ein [Issue](https://github.com/CodingEmil/whisper-bird/issues) mit dem Protokoll
-aus **Erweitert → Log-Ordner öffnen**. Diktierte Texte stehen dort nicht drin.
+aus **Erweitert → Log-Ordner öffnen**. Sieh es vorher durch: Diktate schreibt Whisper Bird nicht hinein,
+aber Dateipfade und Fehlertexte von KI-Diensten können Privates enthalten.
 
 ## Mitbauen
 
