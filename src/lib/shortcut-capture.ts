@@ -139,3 +139,23 @@ export class ShortcutCapture {
     return (this.key ? [...modifiers, this.key] : modifiers).join("+");
   }
 }
+
+/**
+ * Lösen zwei Shortcuts beim selben Tastendruck aus? „Strg“ steht für beide Seiten, deshalb
+ * überschneiden sich auch „Strg + Leertaste“ und „Strg links + Leertaste“.
+ */
+export function shortcutsOverlap(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const parse = (text: string) => {
+    const parts = text.split("+");
+    const modifiers = parts.filter((p) => MODIFIER_ORDER.includes(p));
+    return { key: parts.find((p) => !MODIFIER_ORDER.includes(p)), modifiers };
+  };
+  const [x, y] = [parse(a), parse(b)];
+  if (x.key !== y.key) return false;
+  return FAMILIES.every(([, name]) => {
+    const [xs, ys] = [x, y].map((s) => s.modifiers.filter((m) => m.startsWith(name)));
+    if (!xs.length || !ys.length) return xs.length === ys.length;
+    return xs.includes(name) || ys.includes(name) || (xs.length === ys.length && xs.every((m) => ys.includes(m)));
+  });
+}

@@ -9,7 +9,7 @@ use crate::asr::{Asr, AsrModel, AsrOptions};
 use crate::audio::{self, loopback::Loopback, mic::MicRecording, sounds};
 use crate::catalog;
 use crate::history::NewEntry;
-use crate::i18n::t;
+use crate::i18n::{t, tr};
 use crate::settings::MeetingSource;
 use crate::state::state;
 use serde::{Deserialize, Serialize};
@@ -105,7 +105,7 @@ pub fn edit(id: &str, change: impl FnOnce(&mut Meeting)) -> anyhow::Result<Meeti
 
 fn edit_current(d: &Path, id: &str, change: impl FnOnce(&mut Meeting)) -> anyhow::Result<Meeting> {
     let mut m = read_meeting(d, id)?;
-    anyhow::ensure!(matches!(m.status.as_str(), "done" | "error"), "Meeting wird noch verarbeitet");
+    anyhow::ensure!(matches!(m.status.as_str(), "done" | "error"), "{}", tr("Das Meeting wird noch verarbeitet", "The meeting is still being processed"));
     change(&mut m);
     write_meeting(d, &m)?;
     Ok(m)
@@ -121,15 +121,8 @@ pub fn list() -> Vec<MeetingSummary> {
         for e in entries.flatten() {
             let id = e.file_name().to_string_lossy().to_string();
             if let Ok(m) = load(&id) {
-                let preview: String = m
-                    .segments
-                    .iter()
-                    .map(|s| s.text.as_str())
-                    .collect::<Vec<_>>()
-                    .join(" ")
-                    .chars()
-                    .take(160)
-                    .collect();
+                let text = m.segments.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join(" ");
+                let preview = crate::files::preview(&text, 160);
                 out.push(MeetingSummary {
                     id: m.id,
                     title: m.title,
@@ -146,9 +139,44 @@ pub fn list() -> Vec<MeetingSummary> {
     out
 }
 
+/// Beim Start: Aufnahmen, die ein Absturz oder das Beenden der App mitten im Lauf erwischt hat,
+/// stünden sonst für immer auf „wird verarbeitet“ und ließen sich nicht bearbeiten.
+pub fn recover_interrupted() {
+    let st = state();
+    let lang = st.settings().ui_language;
+    let Ok(entries) = std::fs::read_dir(&st.dirs.meetings) else { return };
+    for e in entries.flatten() {
+        let id = e.file_name().to_string_lossy().to_string();
+        let _guard = STORAGE.lock().unwrap();
+        if st.meeting.active_id().as_deref() == Some(id.as_str()) {
+            continue;
+        }
+        let Ok(mut m) = load(&id) else { continue };
+        if close_interrupted(&mut m, &lang) {
+            log::warn!("Meeting {id} wurde unterbrochen");
+            if let Err(e) = write_meeting(&dir(&id), &m) {
+                log::error!("Unterbrochenes Meeting nicht gespeichert: {e:#}");
+            }
+            emit_update(&m);
+        }
+    }
+}
+
+fn close_interrupted(m: &mut Meeting, lang: &str) -> bool {
+    if !matches!(m.status.as_str(), "recording" | "processing") {
+        return false;
+    }
+    if !m.segments.is_empty() {
+        assign_speakers(m, Ok(None), lang);
+    }
+    m.status = "error".into();
+    m.error = Some(t(lang, "meeting_interrupted"));
+    true
+}
+
 pub fn delete(id: &str) -> anyhow::Result<()> {
     if state().meeting.active_id().as_deref() == Some(id) {
-        anyhow::bail!("Meeting läuft noch");
+        anyhow::bail!(tr("Das Meeting läuft noch", "The meeting is still running"));
     }
     let _guard = STORAGE.lock().unwrap();
     let m = load(id)?;
@@ -174,11 +202,14 @@ pub fn start() -> Result<String, String> {
     let id = now.format("%Y-%m-%d_%H-%M-%S_%3f").to_string();
     let lease = st.meeting.reserve(&id)?;
     if st.dictation.is_busy() {
-        return Err("Diktat läuft gerade".into());
+        return Err(tr("Bitte erst das Diktat beenden.", "Please finish the dictation first.").into());
     }
     let model = st.long_asr_model().map_err(|e| e.to_string())?;
     if !st.model_installed(catalog::VAD_MODEL) {
-        return Err("VAD-Modell fehlt – bitte unter „Modelle“ laden.".into());
+        return Err(tr(
+            "Das Hilfsmodell für Sprechpausen (VAD) fehlt – bitte unter „Modelle“ laden.",
+            "The helper model for speech pauses (VAD) is missing – download it under “Models”.",
+        ).into());
     }
     let title = format!("{} {}", t(&s.ui_language, "meeting_title"), now.format("%d.%m.%Y %H:%M"));
     let meeting = Meeting {
@@ -348,7 +379,7 @@ fn run(mut m: Meeting, session: &Arc<Session>, model: AsrModel) -> Result<(), Fa
         if last_save.elapsed() > Duration::from_secs(15) {
             last_save = Instant::now();
             if let Err(e) = save(&m) {
-                let _ = st.app.emit("meeting-error", format!("Zwischenspeichern fehlgeschlagen: {e:#}"));
+                let _ = st.app.emit("meeting-error", format!("{}: {e:#}", tr("Zwischenspeichern fehlgeschlagen", "Could not save the recording so far")));
             }
         }
         if stopping {
@@ -414,10 +445,10 @@ fn run(mut m: Meeting, session: &Arc<Session>, model: AsrModel) -> Result<(), Fa
         match tauri::async_runtime::block_on(st.enhancer.meeting_notes(&s, &transcript)) {
             Ok(notes) => {
                 if let Err(e) = edit(&m.id, |current| current.notes = Some(notes.trim().to_string())) {
-                    let _ = st.app.emit("meeting-error", format!("Notizen nicht gespeichert: {e:#}"));
+                    let _ = st.app.emit("meeting-error", format!("{}: {e:#}", tr("Notizen nicht gespeichert", "Notes not saved")));
                 }
             }
-            Err(e) => { let _ = st.app.emit("meeting-error", format!("Meeting-Notizen fehlgeschlagen: {e:#}")); }
+            Err(e) => { let _ = st.app.emit("meeting-error", format!("{}: {e:#}", tr("Notizen konnten nicht erstellt werden", "Could not create notes"))); }
         }
     }
     Ok(())
@@ -428,13 +459,13 @@ fn run(mut m: Meeting, session: &Arc<Session>, model: AsrModel) -> Result<(), Fa
 fn recording_notice(overflowed: bool, devices_closed: bool, wav: anyhow::Result<()>) -> Option<String> {
     let mut notes = Vec::new();
     if overflowed {
-        notes.push("Audiopuffer voll – Aufnahme vorzeitig beendet".to_string());
+        notes.push(tr("Audiopuffer voll – Aufnahme vorzeitig beendet", "Audio buffer full – recording ended early").to_string());
     }
     if !devices_closed {
-        notes.push("Audiogeräte konnten nicht sauber beendet werden".to_string());
+        notes.push(tr("Audiogeräte konnten nicht sauber beendet werden", "Audio devices could not be closed cleanly").to_string());
     }
     if let Err(e) = wav {
-        notes.push(format!("Audiodatei nicht gespeichert: {e:#}"));
+        notes.push(format!("{}: {e:#}", tr("Audiodatei nicht gespeichert", "Audio file not saved")));
     }
     (!notes.is_empty()).then(|| notes.join("\n"))
 }
@@ -796,6 +827,9 @@ pub async fn generate_notes(id: String) -> Result<Meeting, String> {
     st.enhancer.ready(&s)?;
     let m = load(&id).map_err(|e| e.to_string())?;
     let transcript = transcript_text(&m);
+    if transcript.trim().is_empty() {
+        return Err(tr("Das Transkript ist leer.", "The transcript is empty.").into());
+    }
     let notes = st
         .enhancer
         .meeting_notes(&s, &transcript)
@@ -850,6 +884,20 @@ mod tests {
         std::fs::remove_dir_all(&d).unwrap();
         assert!(edit_current(&d, &original.id, notes).is_err());
         assert!(!d.exists());
+    }
+
+    #[test]
+    fn unterbrochenes_meeting_bleibt_lesbar() {
+        let mut m = meeting(vec![seg(0, -1, "Hallo.")]);
+        m.status = "recording".into();
+        assert!(close_interrupted(&mut m, "de"));
+        assert_eq!(m.status, "error");
+        assert_eq!(transcript_text(&m), "Sprecher 1: Hallo.");
+        assert!(m.error.is_some());
+        // Fertige Meetings bleiben, wie sie sind.
+        assert!(!close_interrupted(&mut m, "de"));
+        m.status = "done".into();
+        assert!(!close_interrupted(&mut m, "de"));
     }
 
     #[test]

@@ -1,3 +1,5 @@
+"""Zeichnet die Grafiken der README: docs/readme/hero.svg (bewegt) und bird.svg.
+Aufruf: python scripts/readme-art.py. Die Bildschirmfotos macht `bun run shots`."""
 import random, math
 import os
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','docs','readme')+os.sep
@@ -6,8 +8,10 @@ FD="'Segoe UI Variable Display','Segoe UI',Inter,system-ui,-apple-system,Helveti
 FB="'Segoe UI Variable Text','Segoe UI',Inter,system-ui,-apple-system,Helvetica,Arial,sans-serif"
 FM="'Cascadia Code','Cascadia Mono',ui-monospace,Consolas,Menlo,monospace"
 
-def bird(p, open_=0.0):
+def bird(p, open_=0.0, sing=False):
+    """`sing`: Der Schnabel bekommt die Klassen, mit denen ihn der Hero bewegt."""
     a=open_*12
+    up,low=(' class="beak up"',' class="beak low"') if sing else ('','')
     return f'''<defs>
 <linearGradient id="{p}c" x1="96" y1="30" x2="173" y2="166" gradientUnits="userSpaceOnUse"><stop stop-color="#47CEC9"/><stop offset=".48" stop-color="#189BB4"/><stop offset="1" stop-color="#13618E"/></linearGradient>
 <linearGradient id="{p}b" x1="141" y1="102" x2="157" y2="210" gradientUnits="userSpaceOnUse"><stop stop-color="#FBC782"/><stop offset=".5" stop-color="#EEA15B"/><stop offset="1" stop-color="#D57538"/></linearGradient>
@@ -16,8 +20,8 @@ def bird(p, open_=0.0):
 </defs>
 <path fill="#245D78" d="M62 169L97 195L36 225L19 220Z"/>
 <path d="M98 201L93 224L105 228M93 224L86 227M123 201L118 224L131 227M118 224L111 228" fill="none" stroke="#AA6346" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-<path fill="url(#{p}k)" d="M173 62L246 74L173 72Z" transform="rotate({-a} 173 72)"/>
-<path fill="url(#{p}k)" d="M173 72L246 74L173 82Z" transform="rotate({a} 173 72)"/>
+<path{up} fill="url(#{p}k)" d="M173 62L246 74L173 72Z" transform="rotate({-a} 173 72)"/>
+<path{low} fill="url(#{p}k)" d="M173 72L246 74L173 82Z" transform="rotate({a} 173 72)"/>
 <path fill="url(#{p}c)" d="M34 197C43 158 63 114 87 86C85 70 89 50 104 38C120 27 143 27 160 35C177 43 183 60 177 77L169 92C179 108 177 134 164 158C146 193 124 213 99 211C73 211 49 198 34 197Z"/>
 <path fill="url(#{p}b)" d="M169 89C179 107 177 133 164 158C146 193 124 213 99 211C87 211 76 207 67 202C91 187 108 166 120 141C130 118 145 100 169 89Z"/>
 <path fill="#F8EDCF" d="M170 88C175 97 177 111 174 122C165 119 158 111 154 102C160 97 165 92 170 88Z"/>
@@ -34,86 +38,90 @@ def keycap(x,y,label,w,h=44):
             f'<rect x="{x+1}" y="{y+h-5}" width="{w-2}" height="4" rx="2" fill="{C["paper"]}" opacity=".55"/>'
             f'<text x="{x+w/2}" y="{y+h/2+6}" text-anchor="middle" font-family="{FB}" font-size="17" font-weight="600" fill="{C["ink"]}">{label}</text>')
 
-def wave(x0,y,n,step,amp,color,seed):
-    random.seed(seed); out=[]
+# ---------- hero: der Vogel singt, die Töne werden Text ----------
+# Eine Schleife von LOOP Sekunden: singen, tippen, stehen lassen. Ohne Animation (reduzierte
+# Bewegung, einfache Betrachter) steht das fertige Bild da: Alle Grundzustände sind der Endzustand.
+LOOP=9
+W,H=1280,500
+BIRD=(44,176,1.12)                     # x, y, Maßstab
+MOUTH=(BIRD[0]+246*BIRD[2]+16, BIRD[1]+74*BIRD[2])
+CARD=(806,150,410,236)
+
+def bars():
+    """Kurz am Schnabel, voll in der Mitte, zum Textfeld hin wieder fein."""
+    random.seed(11); n=38; out=[]
+    x0=MOUTH[0]; step=(CARD[0]-22-x0)/n
     for i in range(n):
-        env=math.sin(math.pi*(i+0.5)/n)**0.7
-        hgt=max(4, amp*env*(0.35+0.65*abs(math.sin(i*0.9+seed))*random.uniform(.6,1)))
-        out.append(f'<rect x="{x0+i*step:.1f}" y="{y-hgt/2:.1f}" width="{step*0.55:.1f}" height="{hgt:.1f}" rx="{step*0.27:.1f}" fill="{color}"/>')
+        p=(i+.5)/n
+        env=math.sin(math.pi*p**.8)**1.1
+        h=max(6,104*env*(.45+.55*abs(math.sin(i*1.1+.6)))*random.uniform(.75,1))
+        mix=p                          # Aprikose am Schnabel, Seegrün am Text
+        a=(246,176,112); b=(127,224,199)
+        col='#%02X%02X%02X'%tuple(round(u+(v-u)*mix) for u,v in zip(a,b))
+        out.append(f'<rect class="bar" style="animation-delay:{p*.5-(i%5)*.17:.2f}s" x="{x0+i*step:.1f}" y="{MOUTH[1]-h/2:.1f}" width="{step*.5:.1f}" height="{h:.1f}" rx="{step*.25:.1f}" fill="{col}"/>')
     return ''.join(out)
 
-# ---------- hero ----------
-W,H=1280,520
+cx,cy,cw,ch=CARD
+# Mit fester Breite, damit Abdeckung und Cursor in jeder Systemschrift passen.
+lines=[('Hallo Jana,',105),('passt dir Donnerstag um zehn?',298),('Viele Grüße',113)]
+typed=[]
+for i,(line,width) in enumerate(lines):
+    y=cy+104+i*36
+    typed.append(f'<text x="{cx+28}" y="{y}" textLength="{width}" lengthAdjust="spacingAndGlyphs" font-family="{FB}" font-size="21" fill="{C["ink"]}">{line}</text>'
+                 f'<rect class="cover c{i}" x="{cx+24}" y="{y-24}" width="{cw-48}" height="34" fill="{C["paper2"]}"/>')
 s=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-labelledby="t d">',
-   '<title id="t">Whisper Bird</title><desc id="d">Lokales Diktieren für Windows. Strg + Umschalt + Leertaste drücken, sprechen, der Text erscheint am Cursor.</desc>',
-   f'<rect width="{W}" height="{H}" rx="20" fill="{C["paper"]}"/>',
-   # sidebar-like chrome strip on the left
-   f'<path d="M20 0H300V{H}H20A20 20 0 0 1 0 {H-20}V20A20 20 0 0 1 20 0Z" fill="{C["chrome"]}"/>',
-   f'<g transform="translate(46 132) scale(0.86)">{bird("h")}</g>',
-   f'<line x1="300" y1="0" x2="300" y2="{H}" stroke="{C["rule"]}"/>',
-   # copy
-   f'<text x="360" y="150" font-family="{FB}" font-size="16" font-weight="600" letter-spacing="2.2" fill="{C["accent"]}">LOKAL · WINDOWS · IN JEDE APP</text>',
-   f'<text x="356" y="222" font-family="{FD}" font-size="68" font-weight="600" letter-spacing="-1.4" fill="{C["ink"]}">Whisper Bird</text>',
-   f'<text font-family="{FB}" font-size="23" fill="{C["ink2"]}"><tspan x="360" y="266">Sprechen statt tippen.</tspan><tspan x="360" y="296">Der Text landet dort, wo der Cursor steht.</tspan></text>',
+   '<title id="t">Whisper Bird</title><desc id="d">Sprechen statt tippen: Der Eisvogel singt eine Wellenform, die in einem Textfeld zu einer Nachricht wird.</desc>',
+   f"""<style>
+.bar{{transform-box:fill-box;transform-origin:center;animation:sing .9s ease-in-out infinite alternate}}
+.beak{{transform-origin:173px 72px;animation:beak .45s ease-in-out infinite alternate}}
+.up{{--a:-8deg}}.low{{--a:8deg}}
+.cover{{transform-box:fill-box;transform-origin:right center;transform:scaleX(0)}}
+.c0{{animation:c0 {LOOP}s steps(11,end) infinite}}.c1{{animation:c1 {LOOP}s steps(29,end) infinite}}.c2{{animation:c2 {LOOP}s steps(11,end) infinite}}
+.caret{{animation:caret 1.1s steps(1,end) infinite}}
+.end{{animation:end {LOOP}s steps(1,end) infinite}}
+.done{{animation:done {LOOP}s ease-out infinite}}
+@keyframes sing{{from{{transform:scaleY(.35)}}to{{transform:scaleY(1)}}}}
+@keyframes beak{{from{{transform:none}}to{{transform:rotate(var(--a))}}}}
+@keyframes c0{{0%,6%{{transform:scaleX(1)}}16%,100%{{transform:scaleX(0)}}}}
+@keyframes c1{{0%,18%{{transform:scaleX(1)}}40%,100%{{transform:scaleX(0)}}}}
+@keyframes c2{{0%,42%{{transform:scaleX(1)}}52%,100%{{transform:scaleX(0)}}}}
+@keyframes caret{{0%{{opacity:1}}55%{{opacity:0}}}}
+@keyframes end{{0%{{opacity:0}}52%{{opacity:1}}}}
+@keyframes done{{0%,54%{{opacity:0;transform:translateY(6px)}}58%,97%{{opacity:1;transform:none}}100%{{opacity:0}}}}
+@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
+</style>""",
+   f'<rect width="{W}" height="{H}" rx="24" fill="{C["paper"]}"/>',
+   # Titel und Shortcut in einer Zeile
+   f'<text x="60" y="98" font-family="{FD}" font-size="62" font-weight="600" letter-spacing="-1.6" fill="{C["ink"]}">Whisper Bird</text>',
+   f'<text x="63" y="138" font-family="{FB}" font-size="23" fill="{C["ink2"]}">Sprechen statt tippen. In jeder App, auf deinem Rechner.</text>',
 ]
-# keycaps
-x=360;y=332
-for lab,w in [('Strg',78),('Umschalt',122),('Leertaste',186)]:
+x=CARD[0];y=62
+for lab,w in [('Strg',70),('Umschalt',112),('Leertaste',164)]:
     s.append(keycap(x,y,lab,w)); x+=w
     if lab!='Leertaste':
-        s.append(f'<text x="{x+15}" y="{y+29}" text-anchor="middle" font-family="{FB}" font-size="20" fill="{C["muted"]}">+</text>'); x+=30
-# recording pill (overlay)
-px,py,pw,ph=360,412,480,62
-s+= [f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="31" fill="{C["chrome"]}" stroke="{C["rule"]}"/>',
-     f'<g transform="translate({px+12} {py+7}) scale(0.19)">{bird("p",0.7)}</g>',
-     wave(px+78,py+ph/2,32,8.2,34,C['accent'],3),
-     f'<circle cx="{px+pw-108}" cy="{py+ph/2}" r="6" fill="{C["seal"]}"/>',
-     f'<text x="{px+pw-94}" y="{py+ph/2+6}" font-family="{FM}" font-size="16" fill="{C["ink2"]}">00:07</text>',
-     f'<circle cx="{px+pw-22}" cy="{py+ph/2}" r="12" fill="{C["paper3"]}"/>',
-     f'<path d="M{px+pw-27} {py+ph/2-5}l10 10m0-10l-10 10" stroke="{C["muted"]}" stroke-width="2" stroke-linecap="round"/>']
-# right side: typed result card
-cx,cy,cw,ch=920,292,310,182
-s+= [f'<rect x="{cx}" y="{cy}" width="{cw}" height="{ch}" rx="14" fill="{C["paper2"]}"/>',
-     f'<text x="{cx+22}" y="{cy+36}" font-family="{FB}" font-size="14" font-weight="600" letter-spacing="1.4" fill="{C["muted"]}">OUTLOOK · E-MAIL</text>',
-     f'<line x1="{cx}" y1="{cy+54}" x2="{cx+cw}" y2="{cy+54}" stroke="{C["rule"]}"/>',
-     f'<text font-family="{FB}" font-size="17" fill="{C["ink"]}"><tspan x="{cx+22}" y="{cy+92}">Hallo Jana,</tspan><tspan x="{cx+22}" y="{cy+122}">passt dir Donnerstag um zehn?</tspan><tspan x="{cx+22}" y="{cy+152}">Viele Grüße</tspan></text>',
-     f'<rect x="{cx+122}" y="{cy+136}" width="2" height="21" fill="{C["accent"]}"/>',
-     # enhance chip
-     f'<rect x="{cx+cw-128}" y="{cy-18}" width="112" height="34" rx="17" fill="{C["wash"]}"/>',
-     f'<path d="M{cx+cw-106} {cy-1}l4-9 4 9 9 4-9 4-4 9-4-9-9-4z" fill="{C["accent"]}" transform="translate(0 -4) scale(1)" />',
-     f'<text x="{cx+cw-86}" y="{cy+5}" font-family="{FB}" font-size="15" font-weight="600" fill="{C["accent"]}">Enhance</text>']
-# small model badges top right
-bx=920
-for lab in ['Parakeet','Whisper','Gemma 4']:
-    w=len(lab)*9.6+30
-    s.append(f'<rect x="{bx}" y="118" width="{w}" height="32" rx="16" fill="none" stroke="{C["rule"]}"/>'
-             f'<text x="{bx+w/2}" y="139" text-anchor="middle" font-family="{FB}" font-size="15" fill="{C["muted"]}">{lab}</text>')
-    bx+=w+10
-s.append(f'<text x="920" y="186" font-family="{FB}" font-size="15" fill="{C["muted"]}">Modelle laufen auf deinem Rechner,</text>')
-s.append(f'<text x="920" y="208" font-family="{FB}" font-size="15" fill="{C["muted"]}">beschleunigt per Vulkan-GPU.</text>')
+        s.append(f'<text x="{x+16}" y="{y+29}" text-anchor="middle" font-family="{FB}" font-size="19" fill="{C["muted"]}">+</text>'); x+=32
+s+=[f'<g transform="translate({BIRD[0]} {BIRD[1]}) scale({BIRD[2]})">{bird("h",.35,True)}</g>',
+    bars(),
+    f'<rect x="{cx}" y="{cy}" width="{cw}" height="{ch}" rx="16" fill="{C["paper2"]}"/>',
+    f'<path d="M{cx} {cy+54}h{cw}" stroke="{C["rule"]}"/>',
+    f'<circle cx="{cx+28}" cy="{cy+27}" r="6" fill="{C["edge"]}"/><circle cx="{cx+48}" cy="{cy+27}" r="6" fill="{C["edge"]}"/><circle cx="{cx+68}" cy="{cy+27}" r="6" fill="{C["edge"]}"/>',
+    f'<text x="{cx+92}" y="{cy+33}" font-family="{FB}" font-size="16" fill="{C["muted"]}">Neue Nachricht</text>',
+    *typed,
+    # Der Cursor steht erst am Ende, wenn alles getippt ist.
+    f'<g class="end"><rect class="caret" x="{cx+148}" y="{cy+158}" width="2" height="24" fill="{C["accent"]}"/></g>',
+    f'<g class="done"><rect x="{cx+cw-136}" y="{cy+ch-50}" width="118" height="32" rx="16" fill="{C["wash"]}"/>'
+    f'<path d="M{cx+cw-121} {cy+ch-34}l5 5 9-10" fill="none" stroke="{C["accent"]}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    f'<text x="{cx+cw-100}" y="{cy+ch-29}" font-family="{FB}" font-size="15" font-weight="600" fill="{C["accent"]}">Eingefügt</text></g>',
+]
+# Was zählt, unter dem Textfeld und der Welle
+facts=[('Läuft lokal','kein Konto, keine Cloud nötig'),('Rund 100 Sprachen','mit Whisper, 25 mit Parakeet'),('Windows und macOS','kostenlos und quelloffen')]
+fx=MOUTH[0]
+for title,sub in facts:
+    s.append(f'<text x="{fx}" y="440" font-family="{FB}" font-size="18" font-weight="600" fill="{C["ink"]}">{title}</text>'
+             f'<text x="{fx}" y="464" font-family="{FB}" font-size="15" fill="{C["muted"]}">{sub}</text>')
+    fx+=292
 s.append('</svg>')
-open(OUT+'hero.svg','w').write('\n'.join(s))
-
-# ---------- flow ----------
-W,H=1280,240
-steps=[('1','Aufnehmen','Mikrofon, PC-Audio','oder Datei'),('2','Erkennen','Parakeet, Qwen3, Canary,','Whisper – lokal'),('3','Verbessern','Enhance: Grammatik,','Ton, Format'),('4','Einfügen','an der Cursorposition,','Zwischenablage bleibt')]
-f=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-labelledby="t d">',
-   '<title id="t">Ablauf</title><desc id="d">Aufnehmen, Erkennen, Verbessern, Einfügen.</desc>',
-   f'<rect width="{W}" height="{H}" rx="20" fill="{C["paper"]}"/>']
-cw=268;gap=(W-80-4*cw)/3
-for i,(n,t,a,b) in enumerate(steps):
-    x=40+i*(cw+gap); y=36
-    f.append(f'<rect x="{x}" y="{y}" width="{cw}" height="168" rx="14" fill="{C["paper2"]}"/>')
-    hl= i==2
-    f.append(f'<circle cx="{x+40}" cy="{y+44}" r="18" fill="{C["accent"] if hl else C["paper3"]}"/>'
-             f'<text x="{x+40}" y="{y+50}" text-anchor="middle" font-family="{FB}" font-size="17" font-weight="600" fill="{C["accentink"] if hl else C["ink"]}">{n}</text>')
-    f.append(f'<text x="{x+24}" y="{y+104}" font-family="{FD}" font-size="25" font-weight="600" letter-spacing="-.4" fill="{C["ink"]}">{t}</text>')
-    f.append(f'<text font-family="{FB}" font-size="15" fill="{C["muted"]}"><tspan x="{x+24}" y="{y+132}">{a}</tspan><tspan x="{x+24}" y="{y+152}">{b}</tspan></text>')
-    if i<3:
-        ax=x+cw+gap/2
-        f.append(f'<path d="M{ax-8} {y+84}h14m-5-6 6 6-6 6" fill="none" stroke="{C["edge"]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>')
-f.append('</svg>')
-open(OUT+'flow.svg','w').write('\n'.join(f))
+open(OUT+'hero.svg','w',encoding='utf8').write('\n'.join(s))
 
 # ---------- small bird mark for headings ----------
-open(OUT+'bird.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 256 256">{bird("m")}</svg>')
+open(OUT+'bird.svg','w',encoding='utf8').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 256 256">{bird("m")}</svg>')

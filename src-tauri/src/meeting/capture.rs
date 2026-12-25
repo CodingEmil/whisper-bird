@@ -19,7 +19,7 @@ impl Meetings {
 
     pub(super) fn reserve(&self, id: &str) -> Result<Lease<'_>, String> {
         let mut active = self.active.lock().unwrap();
-        if active.is_some() { return Err("Es läuft bereits ein Meeting".into()); }
+        if active.is_some() { return Err(crate::i18n::tr("Es läuft bereits ein Meeting", "A meeting is already running").into()); }
         let session = Arc::new(Session { id: id.into(), ..Default::default() });
         *active = Some(session.clone());
         Ok(Lease { owner: self, session })

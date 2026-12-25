@@ -5,7 +5,7 @@ import { ChipInput } from "./Words";
 import { isMac } from "../lib/platform";
 
 export default function Advanced() {
-  const { t, settings: s, update } = useApp();
+  const { t, settings: s, update, report } = useApp();
 
   return (
     <>
@@ -35,11 +35,15 @@ export default function Advanced() {
             values={s.auto_enter_apps}
             onChange={(apps) =>
               update({
-                auto_enter_apps: apps.map((a) => {
-                  const x = a.toLowerCase();
-                  // Windows vergleicht mit dem EXE-Namen, macOS mit dem App-Namen.
-                  return isMac || x.endsWith(".exe") ? x : `${x}.exe`;
-                }),
+                auto_enter_apps: [
+                  ...new Set(
+                    apps.map((a) => {
+                      const x = a.toLowerCase();
+                      // Windows vergleicht mit dem EXE-Namen, macOS mit dem App-Namen.
+                      return isMac || x.endsWith(".exe") ? x : `${x}.exe`;
+                    }),
+                  ),
+                ],
               })
             }
             placeholder={t("adv.auto_enter_placeholder")}
@@ -100,12 +104,12 @@ export default function Advanced() {
           <Toggle value={s.debug_logging} onChange={(debug_logging) => update({ debug_logging })} />
         </Row>
         <Row label={t("adv.open_logs")}>
-          <button type="button" className="btn small" onClick={() => api.openDataDir("logs")}>
+          <button type="button" className="btn small" onClick={() => api.openDataDir("logs").catch(report)}>
             <FolderOpen size={14} /> {t("common.open")}
           </button>
         </Row>
         <Row label={t("adv.open_data")}>
-          <button type="button" className="btn small" onClick={() => api.openDataDir("data")}>
+          <button type="button" className="btn small" onClick={() => api.openDataDir("data").catch(report)}>
             <FolderOpen size={14} /> {t("common.open")}
           </button>
         </Row>

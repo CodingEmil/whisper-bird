@@ -253,6 +253,13 @@ body,
   outline: 2px solid transparent;
   outline-offset: -2px;
 }
+.em-result[aria-busy="true"] {
+  color: var(--color-muted);
+}
+.em-result + .em-error {
+  margin-top: var(--space-xs);
+  margin-bottom: 0;
+}
 .em-result:focus-visible {
   outline-color: var(--color-focus);
 }

@@ -1,6 +1,7 @@
 //! Enhance über eine lokal installierte CLI (Claude Code, Codex, Gemini CLI,
 //! Pi, Copilot CLI oder ein eigener Befehl). Der komplette Prompt geht über stdin hinein.
 
+use crate::i18n::tr;
 use std::time::Duration;
 
 /// Regel für die Gemini CLI, die keinen Schalter zum Abschalten der Werkzeuge hat.
@@ -41,7 +42,7 @@ pub fn upgrade_command(command: &str) -> Option<&'static str> {
 pub async fn run(command: &str, prompt: &str, timeout: Duration) -> anyhow::Result<String> {
     let command = command.trim();
     if command.is_empty() {
-        anyhow::bail!("Kein CLI-Befehl konfiguriert");
+        anyhow::bail!(tr("Kein CLI-Befehl konfiguriert", "No CLI command configured"));
     }
     // Über cmd.exe starten, damit .cmd/.ps1-Shims (npm-Installationen) gefunden werden.
     #[cfg(windows)]
@@ -77,12 +78,15 @@ pub async fn run(command: &str, prompt: &str, timeout: Duration) -> anyhow::Resu
             || stderr.contains("command not found")
             || status.code() == Some(127)
         {
-            anyhow::bail!("Befehl nicht gefunden. Ist die CLI installiert und im PATH?");
+            anyhow::bail!(tr(
+                "Befehl nicht gefunden. Ist die CLI installiert und im PATH?",
+                "Command not found. Is the CLI installed and on the PATH?"
+            ));
         }
-        anyhow::bail!("CLI-Fehler ({status}): {detail}");
+        anyhow::bail!("{} ({status}): {detail}", tr("CLI-Fehler", "CLI error"));
     }
     if stdout.is_empty() {
-        anyhow::bail!("CLI hat keine Ausgabe geliefert");
+        anyhow::bail!(tr("CLI hat keine Ausgabe geliefert", "The CLI returned no output"));
     }
     Ok(stdout)
 }

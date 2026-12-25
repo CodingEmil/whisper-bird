@@ -283,11 +283,17 @@ export const api = {
   filesPickFolder: () => invoke<void>("files_pick_folder"),
   filesAdd: (paths: string[]) => invoke<void>("files_add", { paths }),
   filesList: () => invoke<FileJob[]>("files_list"),
+  filesText: (id: number) => invoke<string>("files_text", { id }),
   filesCancel: (id: number) => invoke<void>("files_cancel", { id }),
   filesClear: () => invoke<void>("files_clear"),
   meetingStart: () => invoke<string>("meeting_start"),
   meetingStop: () => invoke<void>("meeting_stop"),
   meetingActive: () => invoke<string | null>("meeting_active"),
+  /** Das Meeting, das gerade aufnimmt. `meeting_active` nennt auch eines, das nur noch ausgewertet wird. */
+  meetingRecording: async (): Promise<string | null> => {
+    const id = await api.meetingActive();
+    return id && (await api.meetingGet(id)).status === "recording" ? id : null;
+  },
   meetingList: () => invoke<MeetingSummary[]>("meeting_list"),
   meetingGet: (id: string) => invoke<Meeting>("meeting_get", { id }),
   meetingDelete: (id: string) => invoke<void>("meeting_delete", { id }),
@@ -320,7 +326,8 @@ export function on<T>(event: string, handler: (payload: T) => void): () => void 
 }
 
 export function formatBytes(n: number): string {
-  if (n >= 1e9) return `${(n / 1e9).toFixed(1)} GB`;
+  // Dezimalkomma bzw. -punkt nach der Sprache der Oberfläche (setzt App.tsx am Dokument).
+  if (n >= 1e9) return `${(n / 1e9).toLocaleString(document.documentElement.lang || "de", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`;
   if (n >= 1e6) return `${Math.round(n / 1e6)} MB`;
   return `${Math.round(n / 1e3)} KB`;
 }
@@ -332,6 +339,15 @@ export function formatDuration(ms: number): string {
   const sec = s % 60;
   if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
   return `${m}:${String(sec).padStart(2, "0")}`;
+}
+
+/** Eine Zeitspanne zum Lesen, „21 h 32 min“; `formatDuration` ist die Uhr dazu. */
+export function formatSpan(ms: number): string {
+  const total = Math.round(ms / 60_000);
+  if (total < 1) return ms > 0 ? "< 1 min" : "0 min";
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
 /** Zeigt handy-keys-Kombis mit den Tastennamen des Systems an (Windows bzw. Mac-Symbole). */

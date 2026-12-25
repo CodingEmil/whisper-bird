@@ -30,15 +30,21 @@ The spacing scale, the type scale (ratio 1.2), the easings and the durations are
 - Fields sit recessed (`--color-paper`) with an `--color-edge` border; focus is an outline, never a border change.
 - No glass, no shadows on the page. Only the floating overlay and the edit menu carry one shadow, because they sit over other apps.
 
+- Long lists split by day, one group per day (Heute, Gestern, then the date); the rows then show only the time.
+- Empty: the bird, faded, and one line that says what will appear here. With filters set, a button to reset them.
+- A failed action without its own place for the message reports in the toast at the bottom (`report` in `src/lib/app.tsx`). No action fails silently.
+- Durations to read are written out (21 h 32 min, units small); a running or recorded length is a clock (31:00).
+
 ## Controls
 - Primary: seafoam fill, accent ink, pill, 40px (32px small). One per screen.
 - Secondary: `--color-paper-3` fill, pill, same heights. Ghost: text only. Delete: secondary, rose text.
 - Seal: apricot fill, only to stop a recording (meeting, overlay).
+- An icon button in a list (copy, expand, delete) stays muted until its row is looked at; it always carries a tooltip and a label.
 - Selection (segmented, nav): a seafoam wash, never a fill.
 - A shortcut is always drawn as keycaps, in the recorder as in running text.
 
 ## Motion
-- Character: calm. State only (`--dur-micro`, `--dur-short`), `transform` and `opacity`; no reveal; under reduced motion everything ends at once. The bird moves like a real one: head, body, tail and eye are separate parts, the feet stay put, the head snaps between held poses. It pecks while working (leans in, two quick pecks, tail up as counterweight) and sings along to the voice (beak opens, head lifts a little). At rest (the bubble, the bird on Home) every 5–12 s it looks around, bobs like a kingfisher or preens; the sidebar bird stays still. While a meeting records, the bubble wears a breathing apricot ring that glows with the audio level.
+- Character: calm. State only (`--dur-micro`, `--dur-short`), `transform` and `opacity`; no reveal; under reduced motion everything ends at once. The bird moves like a real one: head, body, tail and eye are separate parts, the feet stay put, the head snaps between held poses. It pecks while working (leans in, two quick pecks, tail up as counterweight) and sings along to the voice (beak opens, head lifts a little). At rest (the bubble, the bird on Home) every 5–12 s it looks around, bobs like a kingfisher or preens; the sidebar bird stays still. The bird on Home follows the dictation: beak open while listening, pecking while the model works. While a meeting records, the bubble wears a breathing apricot ring that glows with the audio level.
 
 ## Exports
 `src/tokens.css` in this project. Tailwind, DTCG or shadcn blocks are added here on request, per `export-formats.md`.

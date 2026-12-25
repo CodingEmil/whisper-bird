@@ -23,16 +23,19 @@ export function ModelRow({
   model,
   progress,
   selected,
+  usedFor,
   onSelect,
   onChanged,
 }: {
   model: ModelStatus;
   progress?: DownloadProgress;
   selected?: boolean;
+  /** Wofür das Modell gerade eingestellt ist, z. B. „Diktat“. */
+  usedFor?: string[];
   onSelect?: () => void;
   onChanged: () => void;
 }) {
-  const { t, lang } = useApp();
+  const { t, lang, report } = useApp();
   const confirm = useConfirm();
   const downloading = model.downloading || progress?.state === "downloading" || progress?.state === "verifying";
   const ratio = progress && progress.total > 0 ? progress.downloaded / progress.total : 0;
@@ -44,6 +47,9 @@ export function ModelRow({
         <div className="hstack wrap">
           <span className="row-label">{model.name}</span>
           {model.recommended && <span className="badge accent">{t("common.recommended")}</span>}
+          {model.installed && usedFor?.map((u) => (
+            <span key={u} className="badge success"><Check size={11} /> {u}</span>
+          ))}
         </div>
         <div className="row-hint">{lang === "de" ? model.description_de : model.description_en}</div>
         <div className="model-meta">
@@ -73,7 +79,7 @@ export function ModelRow({
           </div>
         )}
         {progress?.state === "error" && (
-          <div className="notice danger small download">
+          <div className="notice danger small download" role="alert">
             {progress.error}
           </div>
         )}
@@ -103,7 +109,7 @@ export function ModelRow({
                   action: t("common.delete"),
                 });
                 if (ok) {
-                  await api.deleteModel(model.id);
+                  await api.deleteModel(model.id).catch(report);
                   onChanged();
                 }
               }}
@@ -120,7 +126,7 @@ export function ModelRow({
             type="button"
             className="btn small"
             onClick={async () => {
-              await api.downloadModel(model.id);
+              await api.downloadModel(model.id).catch(report);
               onChanged();
             }}
           >
@@ -265,7 +271,15 @@ export default function Models() {
   const byKind = (k: ModelKind[]) => models.filter((m) => k.includes(m.kind));
   const installed = byKind(["asr"]).filter((m) => m.installed).map((m): [string, string] => [m.id, m.name]);
   if (s.asr_remote_url) installed.push(["remote", `Remote (${s.asr_remote_model})`]);
-  const missing = s.meeting_asr_model && !installed.some(([id]) => id === s.meeting_asr_model);
+  const isInstalled = (id: string) => installed.some(([i]) => i === id);
+  const missing = s.meeting_asr_model && !isInstalled(s.meeting_asr_model);
+  // Fehlt das Diktatmodell, zeigte die Auswahl sonst still das erste installierte an.
+  const dictationMissing = installed.length > 0 && !isInstalled(s.asr_model);
+  const dictationOptions: [string, string][] = dictationMissing ? [[s.asr_model, t("models.missing")], ...installed] : installed;
+  const usedFor = (id: string) => [
+    ...(id === s.asr_model ? [t("models.usage_dictation")] : []),
+    ...(id === (s.meeting_asr_model || s.asr_model) ? [t("models.usage_meeting")] : []),
+  ];
   const meetingOptions: [string, string][] = [["", t("models.usage_same")], ...installed];
   if (missing) meetingOptions.push([s.meeting_asr_model, t("models.missing")]);
 
@@ -278,8 +292,8 @@ export default function Models() {
 
       {(installed.length > 0 || missing) && (
         <Card title={t("models.usage")}>
-          <Row label={t("models.usage_dictation")} hint={t("models.usage_dictation_hint")}>
-            <Select value={s.asr_model} options={installed} onChange={(asr_model) => update({ asr_model })} />
+          <Row label={t("models.usage_dictation")} hint={t(dictationMissing ? "models.dictation_missing_hint" : "models.usage_dictation_hint")}>
+            <Select value={s.asr_model} options={dictationOptions} onChange={(asr_model) => update({ asr_model })} />
           </Row>
           <Row label={t("models.usage_meeting")} hint={t(missing ? "models.missing_hint" : "models.usage_meeting_hint")}>
             <Select
@@ -293,7 +307,7 @@ export default function Models() {
 
       <Card title={t("models.asr")}>
         {byKind(["asr"]).map((m) => (
-          <ModelRow key={m.id} model={m} progress={progress[m.id]} onChanged={refresh} />
+          <ModelRow key={m.id} model={m} progress={progress[m.id]} usedFor={usedFor(m.id)} onChanged={refresh} />
         ))}
       </Card>
 

@@ -5,7 +5,7 @@
 use crate::settings::OverlayPosition;
 use crate::state::state;
 use serde::Serialize;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Monitor, PhysicalPosition,
@@ -37,6 +37,9 @@ pub struct OverlayState {
 }
 
 static CURRENT: Mutex<Phase> = Mutex::new(Phase::Idle);
+
+/// Zählt jede Anzeige, damit `set_for` nur die eigene wieder ausblendet.
+static SHOWN: AtomicU64 = AtomicU64::new(0);
 
 /// Per Rechtsklick ausgeblendet: Das Floating Icon verschwindet im Ruhezustand
 /// bis zum nächsten Start der App; beim Diktat erscheint die Pille trotzdem an
@@ -167,6 +170,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         WindowEvent::Moved(_) => on_moved(&w),
         WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
             let paths = paths.clone();
+            // Nach dem Loslassen kommt kein Leave: Sonst bliebe das Icon auf „+“ stehen.
+            let _ = w.emit_to(LABEL, "overlay-drop", false);
             std::thread::spawn(move || crate::files::enqueue(paths));
         }
         WindowEvent::DragDrop(tauri::DragDropEvent::Enter { .. }) => {
@@ -244,11 +249,16 @@ fn save_center(center: (f64, f64)) {
 }
 
 /// Setzt Phase und Inhalt; positioniert, vergrößert und zeigt/versteckt das Fenster.
-pub fn set(phase: Phase, message: Option<String>, enhance: bool, progress: Option<f32>) {
+/// Liefert die Nummer dieser Anzeige (siehe `SHOWN`).
+pub fn set(phase: Phase, message: Option<String>, enhance: bool, progress: Option<f32>) -> u64 {
     let st = state();
     let s = st.settings();
-    *CURRENT.lock().unwrap() = phase;
-    let Some(w) = window() else { return };
+    let shown = {
+        let mut current = CURRENT.lock().unwrap();
+        *current = phase;
+        SHOWN.fetch_add(1, Ordering::SeqCst) + 1
+    };
+    let Some(w) = window() else { return shown };
     let payload = OverlayState {
         phase,
         message,
@@ -273,6 +283,19 @@ pub fn set(phase: Phase, message: Option<String>, enhance: bool, progress: Optio
         }
         place(&app, &w, phase, s.show_floating_icon, s.floating_pos, s.overlay_position);
         show_no_activate(&w);
+    });
+    shown
+}
+
+/// Zeigt eine Meldung und kehrt nach `ms` in den Ruhezustand zurück – außer, es steht
+/// inzwischen etwas anderes da. Eine ältere Meldung kürzt so nie eine neuere ab.
+pub fn set_for(ms: u64, phase: Phase, message: Option<String>, enhance: bool) {
+    let shown = set(phase, message, enhance, None);
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+        if SHOWN.load(Ordering::SeqCst) == shown {
+            set(Phase::Idle, None, false, None);
+        }
     });
 }
 

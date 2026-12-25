@@ -39,6 +39,8 @@ pub fn platform_script() -> String {
 pub fn show_main_window(page: Option<&str>) {
     let app = state().app.clone();
     let page = page.map(str::to_string);
+    // Ein neues Fenster hört das Event „navigate“ noch nicht: Es bekommt die Seite mit.
+    let start_script = format!("{}window.__WB_PAGE__ = {};", platform_script(), serde_json::json!(page));
     let _ = state().app.run_on_main_thread(move || {
         let window = match app.get_webview_window(MAIN_LABEL) {
             Some(w) => w,
@@ -48,7 +50,7 @@ pub fn show_main_window(page: Option<&str>) {
                 .min_inner_size(900.0, 600.0)
                 .center()
                 .theme(Some(tauri::Theme::Dark))
-                .initialization_script(platform_script())
+                .initialization_script(start_script)
                 // Erst nach dem Einfärben der Titelleiste zeigen (show() unten).
                 .visible(false)
                 .build()
@@ -107,6 +109,7 @@ fn background_tasks() {
             let _ = st.load_vad();
         }
     });
+    std::thread::spawn(meeting::recover_interrupted);
     // Modelle nach Leerlauf entladen.
     std::thread::spawn(|| loop {
         std::thread::sleep(Duration::from_secs(30));
@@ -209,6 +212,7 @@ pub fn run() {
             commands::files_pick_folder,
             commands::files_add,
             commands::files_list,
+            commands::files_text,
             commands::files_cancel,
             commands::files_clear,
             commands::meeting_start,

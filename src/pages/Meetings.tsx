@@ -3,6 +3,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight, FileText, LoaderCircle, Mic, 
 import { save } from "@tauri-apps/plugin-dialog";
 import { api, formatDuration, type Meeting, type MeetingSource, type MeetingSummary, type ModelStatus } from "../lib/api";
 import { Card, CopyButton, Row, Segmented, Toggle, useApp, useEvent } from "../lib/app";
+import { Bird } from "../lib/bird";
 import { useConfirm } from "../lib/confirm";
 import { ModelRow, useModels } from "./Models";
 
@@ -14,25 +15,34 @@ function speakerName(m: Meeting, i: number) {
   return m.speakers[i] ?? (i >= 0 ? `#${i + 1}` : "");
 }
 
+/** **fett** und `Code` innerhalb einer Zeile. */
+function inline(text: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((part, i) => {
+    if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    if (/^`[^`]+`$/.test(part)) return <code key={i}>{part.slice(1, -1)}</code>;
+    return part;
+  });
+}
+
 /** Sehr kleiner Markdown-Renderer für die Notizen (Überschriften, Listen, Aufgaben). */
 function Notes({ text }: { text: string }) {
   return (
     <div className="notes selectable">
       {text.split("\n").map((line, i) => {
         const l = line.trimEnd();
-        if (l.startsWith("## ")) return <h3 key={i}>{l.slice(3)}</h3>;
-        if (l.startsWith("# ")) return <h3 key={i}>{l.slice(2)}</h3>;
+        const heading = l.match(/^#{1,6} (.*)$/);
+        if (heading) return <h3 key={i}>{inline(heading[1])}</h3>;
         const task = l.match(/^\s*[-*] \[( |x)\] (.*)$/i);
         if (task)
           return (
             <div key={i} className="note-task">
               <span className={`note-box ${task[1].toLowerCase() === "x" ? "done" : ""}`} />
-              {task[2]}
+              <span>{inline(task[2])}</span>
             </div>
           );
-        if (/^\s*[-*] /.test(l)) return <div key={i} className="note-bullet">{l.replace(/^\s*[-*] /, "")}</div>;
+        if (/^\s*[-*] /.test(l)) return <div key={i} className="note-bullet"><span>{inline(l.replace(/^\s*[-*] /, ""))}</span></div>;
         if (!l.trim()) return <div key={i} className="note-gap" />;
-        return <p key={i}>{l}</p>;
+        return <p key={i}>{inline(l)}</p>;
       })}
     </div>
   );
@@ -74,8 +84,9 @@ function transcriptText(m: Meeting) {
 }
 
 function Detail({ id, onBack }: { id: string; onBack: () => void }) {
-  const { t, lang } = useApp();
+  const { t, lang, report } = useApp();
   const confirm = useConfirm();
+  const [missing, setMissing] = useState<string | null>(null);
   const [m, setM] = useState<Meeting | null>(null);
   const [tab, setTab] = useState<"notes" | "transcript">("transcript");
   const [busy, setBusy] = useState(false);
@@ -87,12 +98,28 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
     api.meetingGet(id).then((x) => {
       setM(x);
       if (x.notes) setTab("notes");
-    });
+    }).catch((e) => setMissing(String(e)));
   }, [id]);
   useEvent<Meeting>("meeting-update", (x) => x.id === id && setM(x), [id]);
   useEvent<[string, number]>("meeting-progress", ([mid, p]) => mid === id && setProgress(p), [id]);
 
+  if (missing) {
+    return (
+      <>
+        <header className="page-header">
+          <button type="button" className="btn ghost small back" onClick={onBack}>
+            <ChevronLeft size={15} /> {t("meet.back")}
+          </button>
+        </header>
+        <div className="notice danger" role="alert">
+          <AlertTriangle size={16} />
+          <div>{missing}</div>
+        </div>
+      </>
+    );
+  }
   if (!m) return null;
+  const locked = m.status === "processing" || m.status === "recording";
   const saveChanges = async (title?: string, speakers?: string[]) => {
     try {
       setM(await api.meetingUpdate(id, title, speakers));
@@ -102,10 +129,13 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
     }
   };
   const renameSpeaker = async (i: number, name: string) => {
-    const speakers = [...m.speakers];
-    speakers[i] = name.trim() || speakers[i];
-    await saveChanges(undefined, speakers);
+    // Enter schließt das Feld, dessen `blur` käme sonst ein zweites Mal hier an.
+    if (editing !== i) return;
     setEditing(null);
+    const speakers = [...m.speakers];
+    if (!name.trim() || name.trim() === speakers[i]) return;
+    speakers[i] = name.trim();
+    await saveChanges(undefined, speakers);
   };
 
   const generate = async () => {
@@ -126,8 +156,8 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
   return (
     <>
       <div className="print-area">
-        <header className="page-header">
-          <button type="button" className="btn ghost small no-print" onClick={onBack}>
+        <header className="page-header detail">
+          <button type="button" className="btn ghost small back no-print" onClick={onBack}>
             <ChevronLeft size={15} /> {t("meet.back")}
           </button>
           <input
@@ -135,10 +165,12 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
             aria-label={t("meet.title")}
             defaultValue={m.title}
             key={m.id}
-            disabled={m.status === "processing" || m.status === "recording"}
+            disabled={locked}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
             onBlur={(e) => {
               const title = e.target.value.trim();
-              if (title && title !== m.title) void saveChanges(title);
+              if (!title) e.target.value = m.title;
+              else if (title !== m.title) void saveChanges(title);
             }}
           />
         </header>
@@ -174,10 +206,14 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
                     style={{ width: "10rem" }}
                     defaultValue={name}
                     onBlur={(e) => renameSpeaker(i, e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && renameSpeaker(i, e.currentTarget.value)}
+                    onFocus={(e) => e.target.select()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void renameSpeaker(i, e.currentTarget.value);
+                      else if (e.key === "Escape") setEditing(null);
+                    }}
                   />
                 ) : (
-                  <button type="button" key={i} className="chip" onClick={() => setEditing(i)}>
+                  <button type="button" key={i} className="chip" disabled={locked} onClick={() => setEditing(i)}>
                     <span className="speaker-dot" style={{ background: SPEAKER_TINTS[i % SPEAKER_TINTS.length] }} />
                     {name}
                   </button>
@@ -198,11 +234,11 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
             onChange={setTab}
           />
           <div className="spacer" />
-          <button type="button" className="btn small" disabled={busy || m.status !== "done"} aria-busy={busy} onClick={generate}>
+          <button type="button" className="btn small" disabled={busy || locked || m.segments.length === 0} aria-busy={busy} onClick={generate}>
             {busy ? <LoaderCircle size={14} className="spin" /> : <Sparkles size={14} />}
             {busy ? t("meet.generating") : t("meet.generate_notes")}
           </button>
-          <CopyButton text={transcriptText(m)} small />
+          <CopyButton text={transcriptText(m)} icon />
           <button
             type="button"
             className="btn small"
@@ -211,7 +247,7 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
                 defaultPath: `${m.title.replace(/[\\/:*?"<>|]/g, "-")}.txt`,
                 filters: [{ name: "Text", extensions: ["txt", "md"] }],
               });
-              if (path) await api.saveTextFile(path, fullText());
+              if (path) await api.saveTextFile(path, fullText()).catch(report);
             }}
           >
             <FileText size={14} /> {t("meet.export_txt")}
@@ -222,7 +258,9 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
           <button
             type="button"
             className="btn ghost icon danger"
+            title={t("common.delete")}
             aria-label={t("common.delete")}
+            disabled={locked}
             onClick={async () => {
               const ok = await confirm({
                 title: t("meet.delete_confirm"),
@@ -252,7 +290,7 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
           <div className={tab === "notes" ? "" : "print-only"}>
             <Card title={t("meet.notes")}>
               <div className="card-body">
-                {m.notes ? <Notes text={m.notes} /> : <div className="muted">{t("common.none")}</div>}
+                {m.notes ? <Notes text={m.notes} /> : <div className="muted">{t("meet.no_notes")}</div>}
               </div>
             </Card>
           </div>
@@ -260,7 +298,7 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
         <div className={tab === "transcript" ? "" : "print-only"}>
           <Card title={t("meet.transcript")}>
             <div className="card-body">
-              <Transcript m={m} />
+              {m.segments.length ? <Transcript m={m} /> : <div className="muted">{t("meet.no_transcript")}</div>}
             </div>
           </Card>
         </div>
@@ -281,27 +319,30 @@ function Level({ value, icon }: { value: number; icon: ReactNode }) {
 }
 
 function LiveView({ id }: { id: string }) {
-  const { t } = useApp();
+  const { t, report } = useApp();
   const [m, setM] = useState<Meeting | null>(null);
   const [levels, setLevels] = useState({ mic: 0, system: 0, duration_ms: 0 });
-  const endRef = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  /** Wer im Transkript nach oben blättert, liest dort: nicht wieder ans Ende ziehen. */
+  const atEnd = useRef(true);
 
   useEffect(() => {
-    api.meetingGet(id).then(setM);
+    api.meetingGet(id).then(setM).catch(report);
   }, [id]);
   useEvent<Meeting>("meeting-update", (x) => x.id === id && setM(x), [id]);
   useEvent<{ id: string; mic: number; system: number; duration_ms: number }>("meeting-level", (l) => l.id === id && setLevels(l), [id]);
-  // Keinen Rückgabewert durchreichen: neuere Chromium-Versionen liefern hier ein Promise, kein Cleanup.
+  // Nur die Liste scrollen, nicht die Seite dahinter.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const el = list.current;
+    if (el && atEnd.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [m?.segments.length]);
 
   return (
     <>
       {/* Die laufende Aufnahme trägt das Siegel: Aprikose, wie die Brust des Vogels. */}
-      <section className="live" aria-live="polite">
+      <section className="live">
         <div>
-          <div className="live-state">{t("meet.recording")}</div>
+          <div className="live-state" role="status">{t("meet.recording")}</div>
           <div className="live-timer">{formatDuration(levels.duration_ms)}</div>
         </div>
         <button type="button" className="btn seal" onClick={() => api.meetingStop()}>
@@ -313,7 +354,14 @@ function LiveView({ id }: { id: string }) {
         </div>
       </section>
       <Card title={t("meet.transcript")}>
-        <div className="card-body live-transcript selectable">
+        <div
+          className="card-body live-transcript selectable"
+          ref={list}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+          }}
+        >
           {!m || m.segments.length === 0 ? (
             <span className="muted">{t("meet.waiting")}</span>
           ) : (
@@ -324,7 +372,6 @@ function LiveView({ id }: { id: string }) {
               </p>
             ))
           )}
-          <div ref={endRef} />
         </div>
       </Card>
     </>
@@ -332,7 +379,7 @@ function LiveView({ id }: { id: string }) {
 }
 
 export default function Meetings() {
-  const { t, settings: s, update, lang } = useApp();
+  const { t, settings: s, update, lang, report } = useApp();
   const [list, setList] = useState<MeetingSummary[]>([]);
   const [active, setActive] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -341,7 +388,7 @@ export default function Meetings() {
 
   const load = () => {
     api.meetingList().then(setList);
-    api.meetingActive().then(setActive);
+    api.meetingRecording().then(setActive).catch(report);
   };
   useEffect(load, []);
   useEvent<Meeting>("meeting-update", (m) => {
@@ -350,6 +397,8 @@ export default function Meetings() {
     api.meetingList().then(setList);
   });
   useEvent<string>("meeting-error", setError);
+
+  const others = list.filter((m) => m.id !== active);
 
   if (selected) return <Detail id={selected} onBack={() => (setSelected(null), load())} />;
 
@@ -411,12 +460,14 @@ export default function Meetings() {
         </Card>
       )}
 
-      <Card>
-        {list.filter((m) => m.id !== active).length === 0 ? (
-          <div className="empty">{t("meet.empty")}</div>
+      <Card title={t("meet.list")}>
+        {others.length === 0 ? (
+          <div className="empty">
+            <Bird size={56} />
+            <p>{t("meet.empty")}</p>
+          </div>
         ) : (
-          list
-            .filter((m) => m.id !== active)
+          others
             .map((m) => (
               <button type="button" key={m.id} className="row clickable" onClick={() => setSelected(m.id)}>
                 <span className="row-text">
@@ -424,9 +475,9 @@ export default function Meetings() {
                   <span className="meta row-hint">
                     <time dateTime={new Date(m.created_at).toISOString()}>{new Date(m.created_at).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>
                     <span className="num">{formatDuration(m.duration_ms)}</span>
-                    {m.speakers > 0 && <span>{m.speakers} {t("meet.speakers")}</span>}
+                    {m.speakers > 0 && <span>{t(m.speakers === 1 ? "meet.speaker_count_1" : "meet.speaker_count", { n: m.speakers })}</span>}
                   </span>
-                  {m.preview && <span className="preview block">{m.preview} …</span>}
+                  {m.preview && <span className="preview clamp">{m.preview}</span>}
                 </span>
                 {m.status === "processing" && <LoaderCircle size={16} className="spin muted" />}
                 {m.status === "error" && <span className="badge danger">{t("common.error")}</span>}

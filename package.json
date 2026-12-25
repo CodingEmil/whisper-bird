@@ -12,6 +12,7 @@
     "test:quick": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test.ps1 -Quick",
     "tauri": "tauri",
     "icons": "node scripts/make-icons.mjs && tauri icon src-tauri/icons/source.png",
+    "shots": "playwright test -c scripts/readme-shots.config.ts",
     "notices": "node scripts/notices.mjs"
   },
   "dependencies": {

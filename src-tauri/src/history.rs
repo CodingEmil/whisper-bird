@@ -1,7 +1,7 @@
 //! Verlauf und Statistiken (SQLite). Statistiken werden separat gezählt,
 //! damit Löschen im Verlauf sie nicht zurücksetzt.
 
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{functions::FunctionFlags, params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::sync::Mutex;
@@ -78,6 +78,17 @@ pub struct History {
 impl History {
     pub fn open(path: &Path) -> anyhow::Result<Self> {
         let conn = Connection::open(path)?;
+        // LIKE kennt bei Umlauten keine Groß-/Kleinschreibung („über“ fände „Über“ nicht)
+        // und liest % und _ als Platzhalter.
+        conn.create_scalar_function(
+            "contains_ci",
+            2,
+            FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+            |ctx| {
+                let text = ctx.get_raw(0).as_str().unwrap_or_default().to_lowercase();
+                Ok(text.contains(ctx.get_raw(1).as_str().unwrap_or_default()))
+            },
+        )?;
         conn.execute_batch(
             "PRAGMA journal_mode=WAL;
              CREATE TABLE IF NOT EXISTS entries (
@@ -122,7 +133,9 @@ impl History {
     fn insert(&self, e: NewEntry, limit: u32, meeting_id: Option<&str>) -> anyhow::Result<Entry> {
         let now = chrono::Utc::now().timestamp_millis();
         let words = crate::text::word_count(&e.text) as i64;
-        let conn = self.conn.lock().unwrap();
+        let mut guard = self.conn.lock().unwrap();
+        // Eintrag und Zähler gehören zusammen: ganz oder gar nicht.
+        let conn = guard.transaction()?;
         conn.execute(
             "INSERT INTO entries (created_at, text, raw_text, source, app, language, duration_ms, words, model, meeting_id)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
@@ -170,6 +183,7 @@ impl History {
                 params![limit],
             )?;
         }
+        conn.commit()?;
         Ok(Entry {
             id,
             created_at: now,
@@ -191,8 +205,8 @@ impl History {
         );
         let mut args: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
         if !q.search.trim().is_empty() {
-            sql.push_str(" AND (text LIKE ?1 OR raw_text LIKE ?1 OR app LIKE ?1)");
-            args.push(Box::new(format!("%{}%", q.search.trim())));
+            sql.push_str(" AND (contains_ci(text, ?1) OR contains_ci(raw_text, ?1) OR contains_ci(app, ?1))");
+            args.push(Box::new(q.search.trim().to_lowercase()));
         }
         if let Some(from) = q.from {
             sql.push_str(&format!(" AND created_at >= ?{}", args.len() + 1));
@@ -348,6 +362,22 @@ mod tests {
         let rows = h.query(&Query::default()).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].id, second.id);
+    }
+
+    #[test]
+    fn suche_findet_umlaute_und_sonderzeichen() {
+        let h = History::open(Path::new(":memory:")).unwrap();
+        h.add(entry("Über den Bäumen"), 0).unwrap();
+        h.add(entry("50 % Rabatt auf snake_case"), 0).unwrap();
+        let find = |search: &str| h.query(&Query { search: search.into(), ..Default::default() }).unwrap().len();
+        assert_eq!(find("über"), 1);
+        assert_eq!(find("BÄUMEN"), 1);
+        assert_eq!(find("50 %"), 1);
+        assert_eq!(find("e_c"), 1);
+        assert_eq!(find("%"), 1);
+        assert_eq!(find("_"), 1);
+        assert_eq!(find("gleicher titel"), 2, "App-Name");
+        assert_eq!(find("fehlt"), 0);
     }
 
     #[test]

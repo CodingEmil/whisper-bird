@@ -60,6 +60,11 @@ function EditMenu() {
   const [listening, setListening] = useState(false);
   const [level, setLevel] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Zählt Anfragen und neue Markierungen: Eine Antwort gilt nur, wenn seither nichts Neues kam.
+  // Sonst landete der Text einer geschlossenen Sitzung in der nächsten.
+  const turn = useRef(0);
+  const sessionRef = useRef<OpenPayload | null>(null);
+  sessionRef.current = session;
   const t = (k: TKey, v?: Record<string, string>) => translate(lang, k, v);
   // Damit das Kürzel das Menü auch schließt, wenn es den Fokus hat.
   useWindowShortcuts();
@@ -69,6 +74,7 @@ function EditMenu() {
     const offs = [
       on<Settings>("settings-changed", (s) => setLang(s.ui_language)),
       on<OpenPayload>("editmenu-open", (p) => {
+        turn.current++;
         setSession(p);
         setInput("");
         setActive(-1);
@@ -80,6 +86,8 @@ function EditMenu() {
       }),
       // Neue Markierung bei offenem Menü: Text und App wechseln, die Anweisung bleibt.
       on<Pick<OpenPayload, "selection" | "app">>("editmenu-selection", (p) => {
+        turn.current++;
+        setBusy(false);
         setSession((s) => s && { ...s, ...p, pending: false });
         setActive(-1);
         setResult(null);
@@ -99,29 +107,43 @@ function EditMenu() {
   }, []);
 
   const run = async (instruction: string) => {
-    if (!instruction.trim() || session?.pending) return;
+    // Über die Ref: Der Aufruf aus „editmenu-voice“ kennt nur den Stand beim ersten Rendern.
+    if (!instruction.trim() || !sessionRef.current || sessionRef.current.pending) return;
+    const mine = ++turn.current;
     setLastInstruction(instruction);
     setBusy(true);
     setError(null);
     try {
-      setResult(await api.editmenuRun(instruction));
+      const text = await api.editmenuRun(instruction);
+      if (mine === turn.current) setResult(text);
     } catch (e) {
-      setError(String(e));
+      if (mine === turn.current) setError(String(e));
     } finally {
-      setBusy(false);
+      if (mine === turn.current) setBusy(false);
     }
   };
 
   const actions = session?.actions ?? [];
 
+  /** Vom Ergebnis zurück zur Auswahl; eine noch laufende Wiederholung zählt nicht mehr. */
+  const back = () => {
+    turn.current++;
+    setBusy(false);
+    setError(null);
+    setResult(null);
+  };
+
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault();
-      if (result !== null) setResult(null);
+      if (result !== null) back();
       else api.editmenuClose();
       return;
     }
+    // Enter auf einem Knopf drückt diesen Knopf, nicht die Hauptaktion.
+    if (e.key === "Enter" && (e.target as HTMLElement).closest("button")) return;
     if (result !== null) {
+      if (busy) return;
       if (e.key === "Enter" && !e.shiftKey && (e.target as HTMLElement).tagName !== "TEXTAREA") {
         e.preventDefault();
         api.editmenuApply(result);
@@ -146,12 +168,11 @@ function EditMenu() {
   };
 
   const toggleVoice = () => {
-    if (listening) {
-      api.editmenuVoice(false);
-    } else {
-      setListening(true);
-      api.editmenuVoice(true);
-    }
+    if (!listening) setListening(true);
+    api.editmenuVoice(!listening).catch((e) => {
+      setListening(false);
+      setError(String(e));
+    });
   };
 
   if (!session) return null;
@@ -195,13 +216,13 @@ function EditMenu() {
               style={listening ? { boxShadow: `0 0 0 ${2 + level * 8}px color-mix(in oklab, var(--color-accent-2) 35%, transparent)` } : undefined}
               onClick={toggleVoice}
               disabled={busy}
-              title="Mic"
-              aria-label="Mic"
+              title={t("editmenu.voice")}
+              aria-label={t("editmenu.voice")}
               aria-pressed={listening}
             >
               <Mic size={15} />
             </button>
-            <button type="button" className="em-send" aria-label={t("editmenu.result")} disabled={busy || !input.trim()} aria-busy={busy} onClick={() => run(input)}>
+            <button type="button" className="em-send" aria-label={t("editmenu.run")} title={t("editmenu.run")} disabled={busy || !input.trim()} aria-busy={busy} onClick={() => run(input)}>
               {busy ? <LoaderCircle size={15} className="spin" /> : <ArrowUp size={15} />}
             </button>
           </div>
@@ -245,19 +266,28 @@ function EditMenu() {
       ) : (
         <>
           <div className="em-result-label">{t("editmenu.result")}</div>
-          <textarea className="em-result selectable" aria-label={t("editmenu.result")} value={result} onChange={(e) => setResult(e.target.value)} autoFocus />
+          <textarea
+            className="em-result selectable"
+            aria-label={t("editmenu.result")}
+            aria-busy={busy}
+            readOnly={busy}
+            value={result}
+            onChange={(e) => setResult(e.target.value)}
+            autoFocus
+          />
+          {error && <div className="notice danger small em-error" role="alert">{error}</div>}
           <div className="em-actions">
-            <button type="button" className="btn ghost small" aria-label={t("meet.back")} onClick={() => setResult(null)}>
+            <button type="button" className="btn ghost small" aria-label={t("editmenu.back")} title={t("editmenu.back")} onClick={back}>
               <ArrowLeft size={14} />
             </button>
-            <button type="button" className="btn ghost small" onClick={() => run(lastInstruction)}>
-              <RotateCcw size={14} /> {t("editmenu.retry")}
+            <button type="button" className="btn ghost small" disabled={busy} aria-busy={busy} onClick={() => run(lastInstruction)}>
+              {busy ? <LoaderCircle size={14} className="spin" /> : <RotateCcw size={14} />} {busy ? t("editmenu.working") : t("editmenu.retry")}
             </button>
             <div className="spacer" />
-            <button type="button" className="btn small" onClick={() => api.editmenuCopy(result)}>
+            <button type="button" className="btn small" disabled={busy} onClick={() => api.editmenuCopy(result)}>
               <Copy size={14} /> {t("common.copy")}
             </button>
-            <button type="button" className="btn small primary" onClick={() => api.editmenuApply(result)}>
+            <button type="button" className="btn small primary" disabled={busy} onClick={() => api.editmenuApply(result)}>
               <Check size={14} /> {session.selection ? t("editmenu.replace") : t("editmenu.insert")}
               <span className="kbd-mini">⏎</span>
             </button>

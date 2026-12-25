@@ -45,6 +45,7 @@ pub fn init(app: AppHandle, dirs: Dirs) -> anyhow::Result<&'static Arc<AppState>
         std::fs::create_dir_all(d)?;
     }
     let settings = settings::load(&dirs.data.join("settings.json"));
+    crate::i18n::set_language(&settings.ui_language);
     let history = History::open(&dirs.data.join("history.db"))?;
     let enhancer = Enhancer::new(dirs.llama.clone(), dirs.models.clone());
     let updates = crate::updates::Updates::new(app.package_info().version.clone());
@@ -76,6 +77,7 @@ impl AppState {
     pub fn try_update_settings(&self, change: impl FnOnce(&mut Settings) -> anyhow::Result<()>) -> anyhow::Result<(Settings, Settings)> {
         let mut current = self.settings.write().unwrap();
         let previous = settings::commit(&self.dirs.data.join("settings.json"), &mut current, change)?;
+        crate::i18n::set_language(&current.ui_language);
         let _ = self.app.emit("settings-changed", &*current);
         Ok((previous, current.clone()))
     }
@@ -167,7 +169,10 @@ impl AppState {
         let path = self
             .model_file(catalog::VAD_MODEL)
             .filter(|p| p.exists())
-            .ok_or_else(|| anyhow::anyhow!("VAD-Modell fehlt"))?;
+            .ok_or_else(|| anyhow::anyhow!(crate::i18n::tr(
+                "Das Hilfsmodell für Sprechpausen (VAD) fehlt – bitte unter „Modelle“ laden.",
+                "The helper model for speech pauses (VAD) is missing – download it under “Models”."
+            )))?;
         self.asr.ensure_vad(&path)
     }
 }

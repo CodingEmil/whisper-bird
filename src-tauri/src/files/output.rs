@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use anyhow::Context;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -6,7 +7,7 @@ pub(super) fn write(source: &Path, configured: Option<&Path>, text: &str) -> any
     // Nur die ausdrückliche Auswahl „Neben der Quelldatei“ erlaubt diesen Ort.
     let dir = match configured {
         Some(dir) => {
-            anyhow::ensure!(dir.is_dir(), "Ausgabeordner nicht verfügbar: {}", dir.display());
+            anyhow::ensure!(dir.is_dir(), "{}: {}", tr("Ausgabeordner nicht verfügbar", "Output folder unavailable"), dir.display());
             dir
         }
         None => source.parent().context("Quellordner unbekannt")?,
@@ -17,7 +18,7 @@ pub(super) fn write(source: &Path, configured: Option<&Path>, text: &str) -> any
         let output = dir.join(name);
         let mut file = match std::fs::File::create_new(&output) {
             Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
-            result => result.with_context(|| format!("Ausgabe nicht möglich: {}", output.display()))?,
+            result => result.with_context(|| format!("{}: {}", tr("Ausgabe nicht möglich", "Could not write"), output.display()))?,
         };
         if let Err(e) = file.write_all(text.as_bytes()).and_then(|_| file.sync_all()) {
             drop(file);

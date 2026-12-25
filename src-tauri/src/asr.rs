@@ -1,6 +1,7 @@
 //! Spracherkennung über transcribe-cpp. Hält das gewählte Modell geladen,
 //! zerlegt lange Aufnahmen per Silero-VAD und liefert Text + Sprache.
 
+use crate::i18n::tr;
 use crate::settings::Accelerator;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
@@ -72,6 +73,9 @@ struct Loaded {
 
 pub struct Asr {
     loaded: Mutex<Option<Loaded>>,
+    /// Kopie der ID: `loaded` ist während einer Transkription gesperrt, und die Oberfläche
+    /// (Hauptthread) darf darauf nicht warten.
+    loaded_id: Mutex<Option<String>>,
     vad: Mutex<Option<VadSession>>,
     last_used: Mutex<Instant>,
 }
@@ -94,6 +98,7 @@ impl Default for Asr {
     fn default() -> Self {
         Self {
             loaded: Mutex::new(None),
+            loaded_id: Mutex::new(None),
             vad: Mutex::new(None),
             last_used: Mutex::new(Instant::now()),
         }
@@ -102,7 +107,12 @@ impl Default for Asr {
 
 impl Asr {
     pub fn loaded_id(&self) -> Option<String> {
-        self.loaded.lock().unwrap().as_ref().map(|l| l.id.clone())
+        self.loaded_id.lock().unwrap().clone()
+    }
+
+    fn set_loaded(&self, guard: &mut Option<Loaded>, loaded: Option<Loaded>) {
+        *self.loaded_id.lock().unwrap() = loaded.as_ref().map(|l| l.id.clone());
+        *guard = loaded;
     }
 
     pub fn idle_secs(&self) -> u64 {
@@ -110,9 +120,16 @@ impl Asr {
     }
 
     pub fn unload(&self) {
-        if self.loaded.lock().unwrap().take().is_some() {
+        let mut guard = self.loaded.lock().unwrap();
+        if guard.is_some() {
+            self.set_loaded(&mut guard, None);
             log::info!("Spracherkennungsmodell entladen");
         }
+    }
+
+    /// Gibt die Datei des VAD-Modells frei (vor dem Löschen).
+    pub fn unload_vad(&self) {
+        *self.vad.lock().unwrap() = None;
     }
 
     /// Lädt das Modell, falls noch nicht (oder ein anderes) geladen ist.
@@ -123,20 +140,20 @@ impl Asr {
     fn load_into(&self, guard: &mut Option<Loaded>, m: &AsrModel) -> anyhow::Result<()> {
         if let Some(remote) = &m.remote {
             // Nichts zu laden; die Adresse kann sich seit dem letzten Mal geändert haben.
-            *guard = Some(Loaded {
+            self.set_loaded(guard, Some(Loaded {
                 id: m.id.clone(),
                 engine: Engine::Remote(remote.clone()),
                 languages: Vec::new(),
                 // Unter dem 25-MB-Limit von OpenAI (WAV: ~13 min); Längeres zerlegt die VAD.
                 max_audio_ms: 600_000,
-            });
+            }));
             return Ok(());
         }
         let (id, path, accel) = (m.id.as_str(), m.path.as_path(), m.accel);
         if guard.as_ref().map(|l| l.id == id).unwrap_or(false) {
             return Ok(());
         }
-        *guard = None;
+        self.set_loaded(guard, None);
         let started = Instant::now();
         let options = ModelOptions {
             backend: backend(accel),
@@ -158,12 +175,12 @@ impl Asr {
             model.backend(),
             caps.languages.len()
         );
-        *guard = Some(Loaded {
+        self.set_loaded(guard, Some(Loaded {
             id: id.to_string(),
             engine: Engine::Local { model, session },
             languages: caps.languages,
             max_audio_ms: caps.max_audio_ms,
-        });
+        }));
         *self.last_used.lock().unwrap() = Instant::now();
         Ok(())
     }
@@ -222,7 +239,7 @@ impl Asr {
             .lock_model(opts)?
             .as_ref()
             .map(|l| l.max_audio_ms)
-            .ok_or_else(|| anyhow::anyhow!("Kein Modell geladen"))?;
+            .ok_or_else(|| anyhow::anyhow!(tr("Kein Modell geladen", "No model loaded")))?;
         let dur_ms = pcm.len() as i64 * 1000 / 16_000;
         if max_ms > 0 && dur_ms > max_ms && self.has_vad() {
             let parts = self.transcribe_long(pcm, opts, &mut |_| {})?;
@@ -234,7 +251,7 @@ impl Asr {
 
     fn run(&self, pcm: &[f32], opts: &AsrOptions) -> anyhow::Result<AsrResult> {
         let mut guard = self.lock_model(opts)?;
-        let loaded = guard.as_mut().ok_or_else(|| anyhow::anyhow!("Kein Modell geladen"))?;
+        let loaded = guard.as_mut().ok_or_else(|| anyhow::anyhow!(tr("Kein Modell geladen", "No model loaded")))?;
         let language = opts
             .language
             .clone()
@@ -334,9 +351,9 @@ pub fn transcribe_remote(r: &Remote, pcm: &[f32], language: Option<&str>, vocabu
     }
     let response = request.send().map_err(|e| {
         if e.is_timeout() {
-            anyhow::anyhow!("Zeitüberschreitung")
+            anyhow::anyhow!(tr("Zeitüberschreitung", "Timed out"))
         } else if e.is_connect() {
-            anyhow::anyhow!("Keine Verbindung zu {}", r.base_url)
+            anyhow::anyhow!("{} {}", tr("Keine Verbindung zu", "Could not connect to"), r.base_url)
         } else {
             anyhow::anyhow!("{e}")
         }
@@ -344,10 +361,9 @@ pub fn transcribe_remote(r: &Remote, pcm: &[f32], language: Option<&str>, vocabu
     let status = response.status();
     let value: serde_json::Value = response.json().unwrap_or(serde_json::Value::Null);
     if !status.is_success() {
-        let msg = value["error"]["message"].as_str().unwrap_or("unbekannter Fehler");
-        anyhow::bail!("API-Fehler {status}: {msg}");
+        anyhow::bail!("{} {status}: {}", tr("API-Fehler", "API error"), crate::enhance::api::error_message(&value));
     }
-    let text = value["text"].as_str().ok_or_else(|| anyhow::anyhow!("Antwort ohne Text"))?;
+    let text = value["text"].as_str().ok_or_else(|| anyhow::anyhow!(tr("Antwort ohne Text", "Response without text")))?;
     Ok(AsrResult { text: text.to_string(), language: None })
 }
 

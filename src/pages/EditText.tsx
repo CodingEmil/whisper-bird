@@ -1,10 +1,12 @@
 import { Info, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api, type EditAction } from "../lib/api";
-import { Card, Row, Segmented, useApp } from "../lib/app";
+import { Card, DraftInput, DraftTextarea, Row, Segmented, useApp } from "../lib/app";
+import { useConfirm } from "../lib/confirm";
 import { WithShortcut } from "./Home";
 
 export default function EditText() {
   const { t, settings: s, update } = useApp();
+  const confirm = useConfirm();
 
   const setActions = (edit_actions: EditAction[]) => update({ edit_actions });
   const patch = (i: number, p: Partial<EditAction>) =>
@@ -26,12 +28,12 @@ export default function EditText() {
 
       <Card>
         <Row label={t("edit.translate_target")}>
-          <input
+          <DraftInput
             className="input"
             type="text"
             aria-label={t("edit.translate_target")}
-            defaultValue={s.translate_target}
-            onBlur={(e) => update({ translate_target: e.target.value.trim() || s.translate_target })}
+            value={s.translate_target}
+            onSave={(v) => v.trim() && update({ translate_target: v.trim() })}
           />
         </Row>
         <Row label={t("edit.click_away")} hint={t("edit.click_away_hint")}>
@@ -50,7 +52,19 @@ export default function EditText() {
         title={t("edit.actions")}
         actions={
           <>
-            <button type="button" className="btn ghost small" onClick={async () => setActions(await api.defaultEditActions())}>
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={async () => {
+                const ok = await confirm({
+                  title: t("edit.reset_confirm"),
+                  body: t("edit.reset_body"),
+                  action: t("common.reset"),
+                  icon: RotateCcw,
+                });
+                if (ok) setActions(await api.defaultEditActions());
+              }}
+            >
               <RotateCcw size={14} /> {t("edit.reset")}
             </button>
             <button
@@ -69,21 +83,11 @@ export default function EditText() {
           <div className="row fields" key={a.id}>
             <label className="field">
               <span>{t("edit.label")}</span>
-              <input
-                className="input"
-                type="text"
-                defaultValue={a.label}
-                onBlur={(e) => patch(i, { label: e.target.value })}
-              />
+              <DraftInput className="input" type="text" value={a.label} onSave={(label) => patch(i, { label })} />
             </label>
             <label className="field">
               <span>{t("edit.instruction")}</span>
-              <textarea
-                className="textarea"
-                rows={2}
-                defaultValue={a.instruction}
-                onBlur={(e) => patch(i, { instruction: e.target.value })}
-              />
+              <DraftTextarea className="textarea" rows={2} value={a.instruction} onSave={(instruction) => patch(i, { instruction })} />
             </label>
             <button
               type="button"

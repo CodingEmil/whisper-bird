@@ -328,15 +328,23 @@ fn system_ui_language() -> String {
 
 pub fn load(path: &Path) -> Settings {
     match std::fs::read_to_string(path) {
-        Ok(text) => parse(&text),
+        Ok(text) => {
+            // Das nächste Speichern überschreibt die Datei: Was sich nicht lesen ließ, bleibt als Kopie.
+            if serde_json::from_str::<Settings>(&text).is_err() {
+                if let Err(e) = backup(path, &text) {
+                    log::warn!("Einstellungen konnten nicht gesichert werden: {e:#}");
+                }
+            }
+            parse(&text)
+        }
         Err(_) => Settings::default(),
     }
 }
 
 fn parse(text: &str) -> Settings {
     let mut settings: Settings = serde_json::from_str(text).unwrap_or_else(|e| {
-        log::warn!("Einstellungen unlesbar ({e}), verwende Standardwerte");
-        Settings::default()
+        log::warn!("Einstellungen teilweise unlesbar ({e}), übernehme die gültigen Felder");
+        salvage(text)
     });
     // „Zwischenablage erhalten: aus“ hieß: Das Diktat bleibt in der Zwischenablage.
     if let Some(preserve) = settings.preserve_clipboard.take() {
@@ -349,6 +357,39 @@ fn parse(text: &str) -> Settings {
     }
     if let Some(command) = crate::enhance::cli::upgrade_command(&settings.enhance_cli_command) {
         settings.enhance_cli_command = command.into();
+    }
+    settings
+}
+
+/// Sichert eine teilweise unlesbare Datei. Ohne die Schlüssel, denn `salvage` übernimmt sie:
+/// In der Kopie blieben sie sonst liegen, auch nachdem der Nutzer sie in der App entfernt hat.
+/// Nur wenn die Datei gar kein JSON ist, bleibt sie unverändert, weil dann nichts übernommen wird.
+fn backup(path: &Path, text: &str) -> anyhow::Result<()> {
+    let mut copy = text.to_string();
+    if let Ok(serde_json::Value::Object(mut fields)) = serde_json::from_str(text) {
+        for key in ["asr_remote_key", "enhance_api_key"] {
+            fields.remove(key);
+        }
+        copy = serde_json::to_string_pretty(&fields)?;
+    }
+    let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
+    std::io::Write::write_all(&mut tmp, copy.as_bytes())?;
+    tmp.persist(path.with_extension("json.bak")).map_err(|e| e.error)?;
+    Ok(())
+}
+
+/// Übernimmt jedes Feld einzeln. Ein unbekannter Wert, etwa nach dem Wechsel auf eine
+/// ältere Version, setzt so nur sein eigenes Feld zurück, nicht Wörter, Snippets und Schlüssel.
+fn salvage(text: &str) -> Settings {
+    let mut settings = Settings::default();
+    let Ok(serde_json::Value::Object(fields)) = serde_json::from_str(text) else { return settings };
+    for (key, value) in fields {
+        let Ok(serde_json::Value::Object(mut candidate)) = serde_json::to_value(&settings) else { continue };
+        candidate.insert(key.clone(), value);
+        match serde_json::from_value(serde_json::Value::Object(candidate)) {
+            Ok(next) => settings = next,
+            Err(e) => log::warn!("Einstellung {key} unlesbar ({e}), verwende den Standard"),
+        }
     }
     settings
 }
@@ -383,6 +424,27 @@ mod tests {
         let path = folder.path().join("settings.json");
         commit(&path, &mut current, patch).unwrap();
         assert_eq!(load(&path).asr_remote_url, "https://example.test");
+    }
+
+    #[test]
+    fn kaputtes_feld_setzt_nicht_alles_zurueck() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("settings.json");
+        let text = r#"{"activation": "telepathie", "custom_words": ["Birdy"], "enhance_api_key": "geheim", "sound_volume": "laut"}"#;
+        std::fs::write(&path, text).unwrap();
+        let s = load(&path);
+        assert_eq!(s.custom_words, ["Birdy"]);
+        assert_eq!(s.enhance_api_key, "geheim");
+        assert_eq!(s.activation, Activation::Toggle);
+        assert_eq!(s.sound_volume, 0.5);
+        // Die Kopie behält das Unlesbare, aber keine Schlüssel.
+        let copy = || std::fs::read_to_string(folder.path().join("settings.json.bak")).unwrap();
+        assert!(copy().contains("telepathie") && copy().contains("Birdy"));
+        assert!(!copy().contains("geheim") && !copy().contains("enhance_api_key"));
+        // Gar kein JSON: Standardwerte, und die Kopie ist das Original.
+        std::fs::write(&path, "{kaputt").unwrap();
+        assert!(load(&path).custom_words.is_empty());
+        assert_eq!(copy(), "{kaputt");
     }
 
     #[test]

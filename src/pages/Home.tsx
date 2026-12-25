@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Boxes, Sparkles } from "lucide-react";
-import { api, formatDuration, type HistoryEntry, type ModelStatus, type Stats } from "../lib/api";
-import { Card, Kbd, useApp, useEvent } from "../lib/app";
+import { api, formatSpan, type HistoryEntry, type ModelStatus, type Stats } from "../lib/api";
+import { Card, Figure, Kbd, useApp, useEvent } from "../lib/app";
 import { Bird } from "../lib/bird";
 import type { PageId } from "../App";
 import { HistoryItem } from "./History";
@@ -24,6 +24,7 @@ export default function Home({ navigate }: { navigate: (p: PageId) => void }) {
   const [recent, setRecent] = useState<HistoryEntry[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
+  const [phase, setPhase] = useState("idle");
 
   const refresh = () => {
     api.listModels().then(setModels);
@@ -33,6 +34,9 @@ export default function Home({ navigate }: { navigate: (p: PageId) => void }) {
   };
   useEffect(refresh, []);
   useEvent("history-added", refresh);
+  // Der Vogel macht mit: Er lauscht beim Aufnehmen und pickt, während das Modell arbeitet.
+  useEvent<{ status: string }>("dictation-status", (s) => setPhase(s.status));
+  const working = phase === "transcribing" || phase === "enhancing";
 
   const asr = models.find((m) => m.id === settings.asr_model);
   const remote = settings.asr_model === "remote" && settings.asr_remote_url !== "";
@@ -75,14 +79,16 @@ export default function Home({ navigate }: { navigate: (p: PageId) => void }) {
             <li>{t("home.step3")}</li>
           </ol>
         </div>
-        <Bird size={128} idle className="dictate-logo" />
+        <div className={`dictate-bird ${phase}`}>
+          <Bird size={128} idle={phase === "idle"} open={phase === "recording" ? 0.7 : 0} className={working ? "peck" : ""} />
+          <span className="dictate-state" role="status">
+            {phase === "recording" ? t("editmenu.listening") : phase === "enhancing" ? t("overlay.enhancing") : working ? t("overlay.transcribing") : ""}
+          </span>
+        </div>
         <div className="try">
           <h3 className="try-label">
             <label htmlFor="home-try">{t("home.try")}</label>
           </h3>
-          <div className="try-hint">
-            <WithShortcut text={t("home.try_hint")} shortcut={settings.shortcut_dictate} />
-          </div>
           <textarea id="home-try" className="textarea" rows={3} placeholder={t("home.try_placeholder")} />
         </div>
       </section>
@@ -121,7 +127,7 @@ export default function Home({ navigate }: { navigate: (p: PageId) => void }) {
               <div className="figure-hint">{t("home.words_total")}</div>
             </div>
             <div>
-              <div className="figure-value">{formatDuration(savedMin * 60000)}</div>
+              <div className="figure-value"><Figure value={formatSpan(savedMin * 60000)} /></div>
               <div className="figure-hint">{t("home.time_saved")}</div>
             </div>
           </div>
@@ -137,9 +143,12 @@ export default function Home({ navigate }: { navigate: (p: PageId) => void }) {
         }
       >
         {recent.length === 0 ? (
-          <div className="empty">{t("home.no_recent")}</div>
+          <div className="empty">
+            <Bird size={56} />
+            <p>{t("home.no_recent")}</p>
+          </div>
         ) : (
-          recent.map((e) => <HistoryItem key={e.id} entry={e} compact />)
+          recent.map((e) => <HistoryItem key={e.id} entry={e} showDay />)
         )}
       </Card>
     </>

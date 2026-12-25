@@ -5,6 +5,8 @@
 declare global {
   interface Window {
     __WB_PLATFORM__?: string;
+    /** Seite, auf der ein neu erzeugtes Fenster startet; später kommt sie per „navigate“. */
+    __WB_PAGE__?: string | null;
   }
 }
 
