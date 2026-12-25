@@ -33,7 +33,7 @@ fn check_focus(target: &AppContext) -> anyhow::Result<()> {
 /// Steuerzeichen entfernen: Sie wirken in vielen Programmen wie Tastendrücke oder beenden
 /// im Terminal das geschützte Einfügen. In Terminals bleibt zudem alles in einer Zeile, damit
 /// eine (womöglich manipulierte) Modellantwort dort keinen Befehl abschickt.
-fn clean_text(text: &str, terminal: bool) -> String {
+pub fn clean_text(text: &str, terminal: bool) -> String {
     let text = text.replace("\r\n", "\n").replace(['\r', '\u{2028}', '\u{2029}'], "\n");
     let text: String = text.chars().filter(|c| matches!(c, '\n' | '\t') || !c.is_control()).collect();
     if !terminal { return text; }
@@ -64,7 +64,8 @@ pub fn insert_text(text: &str, target: &AppContext, opts: &InsertOptions) -> any
             paste_via_clipboard(text, opts.keep_in_clipboard, || check_focus(target), input::paste)?;
         }
     }
-    if opts.auto_enter {
+    // Nie in Terminals: Dort liefe ein (womöglich manipulierter) Text sofort als Befehl.
+    if opts.auto_enter && !target.is_terminal() {
         std::thread::sleep(Duration::from_millis(if opts.keep_in_clipboard { 120 } else { 30 }));
         check_focus(target)?;
         input::enter();
@@ -187,6 +188,12 @@ mod tests {
         assert!(app("windowsterminal.exe", "").is_terminal());
         assert!(app("iterm2", "com.googlecode.iterm2").is_terminal());
         assert!(!app("slack.exe", "").is_terminal());
+        // Unbekanntes Programm in einem Konsolenfenster.
+        assert!(AppContext { console: true, ..app("nu.exe", "") }.is_terminal());
+        // Entwicklungsumgebungen: kein Terminal, haben aber eines.
+        assert!(!app("cursor.exe", "").is_terminal() && app("cursor.exe", "").may_run_lines());
+        assert!(app("intellij idea", "com.jetbrains.intellij").may_run_lines());
+        assert!(!app("slack.exe", "").may_run_lines());
         assert!(!app("", "").is_terminal());
     }
 

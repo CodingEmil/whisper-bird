@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, Download, FlaskConical, LoaderCircle, RotateCcw } from "lucide-react";
+import { AlertTriangle, Check, Download, FlaskConical, LoaderCircle, RotateCcw, ShieldAlert } from "lucide-react";
 import { api, formatBytes, type DownloadProgress, type EnhanceMode, type EnhanceProvider, type LlamaStatus } from "../lib/api";
 import { Card, DraftInput, DraftTextarea, Progress, Row, Segmented, Select, useApp, useEvent } from "../lib/app";
 import { ModelRow, useModels } from "./Models";
@@ -10,8 +10,40 @@ const CLI_PRESETS: Record<string, string> = {
   codex: 'codex exec --skip-git-repo-check --ignore-user-config --sandbox read-only --disable shell_tool --disable view_image --disable image_generation --disable apps --disable plugins -c web_search=disabled -',
   gemini: 'gemini --skip-trust -m gemini-2.5-flash -e none --policy no-tools.toml -p " "',
   pi: 'pi -p --no-session --no-tools',
-  copilot: 'copilot -s --no-ask-user --available-tools="" --disable-builtin-mcps',
+  copilot: 'copilot -s --no-ask-user --available-tools="" --disable-builtin-mcps --deny-tool=shell --deny-tool=write --deny-tool=read --deny-tool=url --deny-tool=memory',
 };
+
+/** Ohne eine dieser Optionen darf die KI Werkzeuge benutzen, etwa Dateien lesen. */
+const RESTRICTION: Record<string, RegExp> = {
+  claude: /--tools[ =](""|''|" "|')/,
+  codex: /--disable[ =]shell_tool/,
+  gemini: /--policy[ =]/,
+  pi: /(^|\s)(--no-tools|-nt)(\s|$)/,
+  copilot: /--available-tools=(""|'')|--deny-tool/,
+};
+
+/** Programmname im Befehl, auch mit Pfad und Endung: „C:\\…\\claude.cmd“ → „claude“. */
+function cliName(command: string): string {
+  const program = command.trim().match(/^"([^"]+)"|^\S+/);
+  return (program?.[1] ?? program?.[0] ?? "").split(/[\\/]/).pop()!.toLowerCase().replace(/\.(exe|cmd|bat|ps1)$/, "");
+}
+
+/** Bekannte KI-CLI, deren angepasster Befehl Werkzeuge zulässt? */
+function allowsTools(command: string): boolean {
+  const restriction = RESTRICTION[cliName(command)];
+  return !!restriction && !restriction.test(command);
+}
+
+/** Die abgesicherte Vorlage dieser CLI, mit dem Modell aus dem bisherigen Befehl. */
+function secureCommand(command: string): string {
+  const cli = cliName(command);
+  const preset = CLI_PRESETS[cli];
+  const model = command.match(/(?:^|\s)(?:--model|-m)[ =]("[^"]+"|\S+)/)?.[1];
+  if (!model) return preset;
+  if (/\s(--model|-m) \S+/.test(preset)) return preset.replace(/(\s(?:--model|-m) )\S+/, (_, flag) => flag + model);
+  // Codex liest die Eingabe über das „-“ am Ende: Das Modell gehört davor.
+  return preset.endsWith(" -") ? `${preset.slice(0, -2)} ${MODEL_FLAG[cli]} ${model} -` : `${preset} ${MODEL_FLAG[cli]} ${model}`;
+}
 
 /** Modell-Option je CLI, nach dem Programmnamen im Befehl – gilt auch, wenn der Befehl angepasst wurde. */
 const MODEL_FLAG: Record<string, string> = { claude: "--model", codex: "-m", gemini: "-m", pi: "--model", copilot: "--model" };
@@ -26,7 +58,7 @@ export default function Enhance() {
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const modelFlag = MODEL_FLAG[s.enhance_cli_command.trim().split(/\s+/)[0].toLowerCase()];
+  const modelFlag = MODEL_FLAG[cliName(s.enhance_cli_command)];
   const commandHint = modelFlag ? `${t("enh.command_hint")} ${t("enh.model_hint", { flag: modelFlag })}` : t("enh.command_hint");
 
   const refreshLlama = () => api.llamaStatus().then(setLlama);
@@ -204,6 +236,17 @@ export default function Enhance() {
               onSave={(enhance_cli_command) => update({ enhance_cli_command, enhance_cli_preset: "custom" })}
             />
           </Row>
+          {allowsTools(s.enhance_cli_command) && (
+            <div className="card-inset">
+              <div className="notice warning" role="status">
+                <ShieldAlert size={15} />
+                <div className="spacer">{t("enh.cli_tools")}</div>
+                <button type="button" className="btn small" onClick={() => update({ enhance_cli_command: secureCommand(s.enhance_cli_command) })}>
+                  {t("enh.cli_secure")}
+                </button>
+              </div>
+            </div>
+          )}
         </Card>
       )}
 

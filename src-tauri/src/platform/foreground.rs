@@ -13,6 +13,8 @@ pub struct AppContext {
     /// Bundle-ID in Kleinbuchstaben, z. B. "com.tinyspeck.slackmacgap" (nur macOS).
     pub bundle_id: String,
     pub title: String,
+    /// Windows: Das Fenster ist eine Konsole, egal welches Programm darin läuft (ssh, nu …).
+    pub console: bool,
     /// Windows: HWND als Zahl (HWND selbst ist nicht Send). macOS: Prozess-ID.
     pub handle: isize,
     #[cfg(target_os = "macos")]
@@ -58,6 +60,24 @@ const MAC_TERMINALS: &[&str] = &[
     "com.apple.terminal", "com.googlecode.iterm2", "dev.warp.", "com.mitchellh.ghostty", "net.kovidgoyal.kitty",
     "org.alacritty", "com.github.wez.wezterm", "org.tabby", "co.zeit.hyper", "com.raphaelamorim.rio",
 ];
+/// Fensterklassen von Konsolen: klassische Konsole, Windows Terminal, mintty, ConEmu, PuTTY.
+#[cfg_attr(not(windows), allow(dead_code))]
+const CONSOLE_CLASSES: &[&str] = &[
+    "ConsoleWindowClass", "PseudoConsoleWindow", "CASCADIA_HOSTING_WINDOW_CLASS", "mintty", "VirtualConsoleClass", "PuTTY",
+];
+
+/// Entwicklungsumgebungen mit eingebautem Terminal. Ob gerade dort oder im Editor geschrieben
+/// wird, ist von außen nicht zu erkennen.
+const IDES: &[&str] = &[
+    "code.exe", "code - insiders.exe", "vscodium.exe", "cursor.exe", "windsurf.exe", "antigravity.exe", "kiro.exe",
+    "trae.exe", "positron.exe", "zed.exe", "devenv.exe", "idea64.exe", "pycharm64.exe", "webstorm64.exe", "rider64.exe",
+    "clion64.exe", "goland64.exe", "phpstorm64.exe", "rubymine64.exe", "rustrover64.exe", "datagrip64.exe",
+    "dataspell64.exe", "studio64.exe",
+];
+const MAC_IDES: &[&str] = &[
+    "com.microsoft.vscode", "com.microsoft.vscodeinsiders", "com.vscodium", "com.todesktop.230313mzl4w4u92",
+    "com.exafunction.windsurf", "dev.zed.", "com.jetbrains.", "com.google.android.studio",
+];
 
 impl AppContext {
     fn bundle_in(&self, list: &[&str]) -> bool {
@@ -66,7 +86,13 @@ impl AppContext {
     }
 
     pub fn is_terminal(&self) -> bool {
-        TERMINALS.contains(&self.exe.as_str()) || self.bundle_in(MAC_TERMINALS)
+        self.console || TERMINALS.contains(&self.exe.as_str()) || self.bundle_in(MAC_TERMINALS)
+    }
+
+    /// Kann hier ein Zeilenumbruch einen Befehl abschicken? Auch in Entwicklungsumgebungen,
+    /// falls gerade deren Terminal den Fokus hat.
+    pub fn may_run_lines(&self) -> bool {
+        self.is_terminal() || IDES.contains(&self.exe.as_str()) || self.bundle_in(MAC_IDES)
     }
 
     /// Grobe Kategorie für die Enhance-Formatierung.
@@ -131,7 +157,7 @@ pub fn active_app() -> AppContext {
         OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
+        GetClassNameW, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
     };
     unsafe {
         let hwnd = GetForegroundWindow();
@@ -141,6 +167,9 @@ pub fn active_app() -> AppContext {
         let mut title_buf = [0u16; 512];
         let len = GetWindowTextW(hwnd, &mut title_buf).max(0) as usize;
         let title = String::from_utf16_lossy(&title_buf[..len]);
+        let mut class_buf = [0u16; 64];
+        let len = GetClassNameW(hwnd, &mut class_buf).max(0) as usize;
+        let class = String::from_utf16_lossy(&class_buf[..len]);
         let mut pid = 0u32;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
         let mut exe = String::new();
@@ -156,6 +185,7 @@ pub fn active_app() -> AppContext {
         AppContext {
             exe,
             title,
+            console: CONSOLE_CLASSES.contains(&class.as_str()),
             handle: hwnd.0 as isize,
             pid,
             ..Default::default()

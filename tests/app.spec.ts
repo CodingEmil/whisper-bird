@@ -83,6 +83,30 @@ test.describe("Einstellungen", () => {
     await expect(page.getByRole("combobox", { name: "Vorlage" })).toHaveValue("custom");
   });
 
+  test("Ein Befehl mit Werkzeugen warnt und lässt sich absichern, das Modell bleibt", async ({ page }) => {
+    await openApp(page, { settings: { enhance_provider: "cli", enhance_cli_preset: "custom", enhance_cli_command: "claude -p --model opus" } }, "Enhance");
+    const command = page.getByRole("textbox", { name: "Befehl" });
+    const secure = page.getByRole("button", { name: "Absichern" });
+    for (const [open, safe] of [
+      [null, 'claude -p --model opus --tools "" --strict-mcp-config'],
+      ["codex.cmd exec -m gpt-5 -", /^codex exec .*--disable shell_tool.* -m gpt-5 -$/],
+      ["gemini -m gemini-3-pro -p \" \"", /-m gemini-3-pro .*--policy no-tools\.toml/],
+      ["copilot -s --model x", /--deny-tool=shell.* --model x$/],
+    ] as const) {
+      if (open) {
+        await command.fill(open);
+        await command.blur();
+      }
+      await secure.click();
+      await expect(command).toHaveValue(safe);
+      await expect(secure).toHaveCount(0);
+    }
+    // Eigene Programme kennt die App nicht: keine Warnung.
+    await command.fill("mein-skript --schnell");
+    await command.blur();
+    await expect(secure).toHaveCount(0);
+  });
+
   test("Der System-Prompt lässt sich leeren und neu schreiben", async ({ page }) => {
     await openApp(page, {}, "Enhance");
     const prompt = page.getByRole("textbox", { name: "System-Prompt" });

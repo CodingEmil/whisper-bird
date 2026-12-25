@@ -349,7 +349,7 @@ pub fn transcribe_remote(r: &Remote, pcm: &[f32], language: Option<&str>, vocabu
     if !r.api_key.is_empty() {
         request = request.bearer_auth(&r.api_key);
     }
-    let response = request.send().map_err(|e| {
+    let mut response = request.send().map_err(|e| {
         if e.is_timeout() {
             anyhow::anyhow!(tr("Zeitüberschreitung", "Timed out"))
         } else if e.is_connect() {
@@ -359,7 +359,13 @@ pub fn transcribe_remote(r: &Remote, pcm: &[f32], language: Option<&str>, vocabu
         }
     })?;
     let status = response.status();
-    let value: serde_json::Value = response.json().unwrap_or(serde_json::Value::Null);
+    let mut bytes = Vec::new();
+    let limit = crate::enhance::api::MAX_RESPONSE;
+    std::io::Read::read_to_end(&mut std::io::Read::take(&mut response, limit as u64 + 1), &mut bytes)?;
+    if bytes.len() > limit {
+        return Err(crate::enhance::api::too_large());
+    }
+    let value: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
     if !status.is_success() {
         anyhow::bail!("{} {status}: {}", tr("API-Fehler", "API error"), crate::enhance::api::error_message(&value));
     }

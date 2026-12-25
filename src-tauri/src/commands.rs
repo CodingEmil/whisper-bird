@@ -366,7 +366,9 @@ pub fn history_delete(id: i64) -> CmdResult<()> {
 
 #[tauri::command]
 pub fn history_clear_legacy_meetings() -> CmdResult<()> {
-    state().history.clear_legacy_meetings().map_err(err)
+    state().history.clear_legacy_meetings().map_err(err)?;
+    crate::tray::reload_last();
+    Ok(())
 }
 
 #[tauri::command]
@@ -388,7 +390,7 @@ pub fn reset_stats() -> CmdResult<()> {
 
 #[tauri::command]
 pub fn copy_text(text: String) -> CmdResult<()> {
-    crate::platform::clipboard::set_text(&text, false).map_err(err)
+    crate::platform::clipboard::set_text(&crate::insert::clean_text(&text, false), false).map_err(err)
 }
 
 /// Schickt eine Sekunde Stille an die Remote-Spracherkennung, mit den Werten aus dem Formular.
@@ -456,7 +458,7 @@ pub fn editmenu_apply(text: String) -> CmdResult<()> {
 
 #[tauri::command]
 pub fn editmenu_copy(text: String) -> CmdResult<()> {
-    crate::platform::clipboard::set_text(&text, false).map_err(err)?;
+    crate::platform::clipboard::set_text(&crate::insert::clean_text(&text, false), false).map_err(err)?;
     crate::editmenu::close(true);
     Ok(())
 }
@@ -551,7 +553,9 @@ pub fn meeting_get(id: String) -> CmdResult<Meeting> {
 
 #[tauri::command]
 pub fn meeting_delete(id: String) -> CmdResult<()> {
-    crate::meeting::delete(&id).map_err(err)
+    crate::meeting::delete(&id).map_err(err)?;
+    crate::tray::reload_last();
+    Ok(())
 }
 
 #[tauri::command]

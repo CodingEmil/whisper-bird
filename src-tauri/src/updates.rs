@@ -162,6 +162,11 @@ fn newer(releases: Vec<Release>, current: &Version) -> Option<(Version, Release)
         .max_by(|a, b| a.0.cmp(&b.0))
 }
 
+/// Der Link kommt aus der Antwort von GitHub und wird im Browser geöffnet: nur eigene Releases.
+fn is_release_page(url: &str) -> bool {
+    url.strip_prefix(RELEASES_PAGE).is_some_and(|rest| rest.starts_with("/tag/"))
+}
+
 /// Die Stichpunkte über der ersten `---`-Linie; darunter steht der Installationshinweis.
 fn release_notes(body: &str) -> Vec<String> {
     body.lines()
@@ -292,7 +297,7 @@ pub async fn check() {
                 *current = package.clone();
                 s.installable = package.is_some();
                 s.latest = found.as_ref().filter(|_| !rejected).map(|(v, _)| v.to_string());
-                s.url = found.filter(|_| !rejected).map(|(_, r)| r.html_url);
+                s.url = found.filter(|_| !rejected).map(|(_, r)| r.html_url).filter(|url| is_release_page(url));
                 s.checked_at = Some(chrono::Utc::now().timestamp_millis());
                 s.error = rejected.then(|| "Kein gültig signiertes Update-Paket gefunden".to_string());
                 Some(package)
@@ -652,6 +657,14 @@ mod tests {
         assert_eq!(pick(for_platform(all(), true), "0.2.8").as_deref(), Some("0.3.0"));
         assert_eq!(pick(for_platform(all(), true), "0.3.0"), None);
         assert_eq!(pick(for_platform(all(), false), "0.2.8").as_deref(), Some("0.3.1"));
+    }
+
+    #[test]
+    fn nur_eigene_release_seiten_werden_geoeffnet() {
+        assert!(is_release_page("https://github.com/CodingEmil/whisper-bird/releases/tag/v0.3.0"));
+        for url in ["https://github.com/CodingEmil/whisper-bird/releases.evil.test/tag/v1", "file:///C:/x.exe", "https://example.com/v1"] {
+            assert!(!is_release_page(url), "{url}");
+        }
     }
 
     #[test]

@@ -89,8 +89,10 @@ impl History {
                 Ok(text.contains(ctx.get_raw(1).as_str().unwrap_or_default()))
             },
         )?;
+        // secure_delete: Gelöschte Texte werden überschrieben, statt in freien Seiten zu bleiben.
         conn.execute_batch(
             "PRAGMA journal_mode=WAL;
+             PRAGMA secure_delete=ON;
              CREATE TABLE IF NOT EXISTS entries (
                id INTEGER PRIMARY KEY AUTOINCREMENT,
                created_at INTEGER NOT NULL,
@@ -116,6 +118,12 @@ impl History {
         )?;
         if !linked {
             conn.execute_batch("ALTER TABLE entries ADD COLUMN meeting_id TEXT;")?;
+        }
+        // Bis 0.2.8 blieb Gelöschtes in der Datei liegen: einmal aufräumen.
+        let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        if version < 1 {
+            wipe(&conn);
+            conn.execute_batch("PRAGMA user_version=1;")?;
         }
         Ok(Self {
             conn: Mutex::new(conn),
@@ -245,14 +253,17 @@ impl History {
     }
 
     pub fn delete(&self, id: i64) -> anyhow::Result<()> {
-        self.conn.lock().unwrap().execute("DELETE FROM entries WHERE id = ?1", params![id])?;
+        let conn = self.conn.lock().unwrap();
+        conn.execute("DELETE FROM entries WHERE id = ?1", params![id])?;
+        flush_wal(&conn);
         Ok(())
     }
 
     pub fn delete_meeting(&self, id: &str, created_at: i64, duration_ms: i64, transcript: &str) -> anyhow::Result<()> {
         // Nie über den (veränderlichen und nicht eindeutigen) Titel löschen. Bei Altbeständen
         // nur eine eindeutige Kopie mit exakt gleichem Inhalt und gleicher Dauer entfernen.
-        self.conn.lock().unwrap().execute(
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
             "DELETE FROM entries WHERE source = 'meeting' AND (
                 meeting_id = ?1 OR (
                     length(?1) = 19 AND
@@ -262,16 +273,21 @@ impl History {
              )",
             params![id, created_at, duration_ms, transcript],
         )?;
+        flush_wal(&conn);
         Ok(())
     }
 
     pub fn clear_legacy_meetings(&self) -> anyhow::Result<()> {
-        self.conn.lock().unwrap().execute("DELETE FROM entries WHERE source = 'meeting' AND meeting_id IS NULL", [])?;
+        let conn = self.conn.lock().unwrap();
+        conn.execute("DELETE FROM entries WHERE source = 'meeting' AND meeting_id IS NULL", [])?;
+        wipe(&conn);
         Ok(())
     }
 
     pub fn clear(&self) -> anyhow::Result<()> {
-        self.conn.lock().unwrap().execute("DELETE FROM entries", [])?;
+        let conn = self.conn.lock().unwrap();
+        conn.execute("DELETE FROM entries", [])?;
+        wipe(&conn);
         Ok(())
     }
 
@@ -327,6 +343,21 @@ impl History {
     }
 }
 
+/// Leert das WAL: Dort stünden gelöschte Texte sonst, bis SQLite es von selbst überschreibt.
+fn flush_wal(conn: &Connection) {
+    if let Err(e) = conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())) {
+        log::warn!("Verlauf: WAL nicht geleert: {e}");
+    }
+}
+
+/// Schreibt die Datei neu, ohne Reste gelöschter Einträge.
+fn wipe(conn: &Connection) {
+    if let Err(e) = conn.execute_batch("VACUUM;") {
+        log::warn!("Verlauf nicht aufgeräumt: {e}");
+    }
+    flush_wal(conn);
+}
+
 fn row_to_entry(r: &rusqlite::Row) -> rusqlite::Result<Entry> {
     Ok(Entry {
         id: r.get(0)?,
@@ -362,6 +393,46 @@ mod tests {
         let rows = h.query(&Query::default()).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].id, second.id);
+    }
+
+    /// Steht `needle` noch irgendwo in der Datenbank oder ihren Begleitdateien?
+    fn on_disk(dir: &Path, needle: &str) -> bool {
+        std::fs::read_dir(dir).unwrap().flatten().any(|f| {
+            let bytes = std::fs::read(f.path()).unwrap();
+            bytes.windows(needle.len()).any(|w| w == needle.as_bytes())
+        })
+    }
+
+    #[test]
+    fn geloeschtes_ist_auch_aus_der_datei_weg() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("history.db");
+        let h = History::open(&path).unwrap();
+        let one = h.add(entry("Kennwort Eisvogel"), 0).unwrap();
+        h.add(entry("bleibt Amsel"), 0).unwrap();
+        assert!(on_disk(dir.path(), "Kennwort Eisvogel"));
+        h.delete(one.id).unwrap();
+        assert!(!on_disk(dir.path(), "Kennwort Eisvogel"));
+        assert!(on_disk(dir.path(), "bleibt Amsel"));
+        h.clear().unwrap();
+        assert!(!on_disk(dir.path(), "bleibt Amsel"));
+    }
+
+    #[test]
+    fn reste_aus_alten_versionen_werden_einmal_entfernt() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("history.db");
+        drop(History::open(&path).unwrap());
+        {
+            // Wie bis 0.2.8: gelöscht ohne Überschreiben.
+            let old = Connection::open(&path).unwrap();
+            old.execute_batch("PRAGMA secure_delete=OFF; PRAGMA user_version=0;").unwrap();
+            old.execute("INSERT INTO entries (created_at, text, raw_text, source) VALUES (1, 'alter Zaunkönig', '', 'edit')", []).unwrap();
+            old.execute("DELETE FROM entries", []).unwrap();
+        }
+        assert!(on_disk(dir.path(), "alter Zaunkönig"));
+        let _h = History::open(&path).unwrap();
+        assert!(!on_disk(dir.path(), "alter Zaunkönig"));
     }
 
     #[test]

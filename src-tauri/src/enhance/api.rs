@@ -5,6 +5,14 @@ use crate::i18n::tr;
 use serde_json::{json, Value};
 use std::time::Duration;
 
+/// Mehr schickt kein Dienst für einen Text. Ohne Grenze könnte er den Speicher füllen und
+/// mit der App auch ein laufendes Meeting beenden.
+pub const MAX_RESPONSE: usize = 8 * 1024 * 1024;
+
+pub fn too_large() -> anyhow::Error {
+    anyhow::anyhow!(tr("Antwort des Dienstes ist zu groß", "The service’s response is too large"))
+}
+
 pub struct ChatRequest<'a> {
     pub base_url: &'a str,
     pub api_key: Option<&'a str>,
@@ -90,7 +98,19 @@ async fn post(
         }
     })?;
     let status = response.status();
-    Ok((status, response.json().await.unwrap_or(Value::Null)))
+    Ok((status, json_limited(response).await?))
+}
+
+/// Liest die Antwort bis `MAX_RESPONSE`. Kein JSON ergibt `Null`.
+pub async fn json_limited(mut response: reqwest::Response) -> anyhow::Result<Value> {
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if bytes.len() + chunk.len() > MAX_RESPONSE {
+            return Err(too_large());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(serde_json::from_slice(&bytes).unwrap_or(Value::Null))
 }
 
 #[cfg(test)]
@@ -117,7 +137,7 @@ mod tests {
                             break body;
                         }
                     };
-                    write!(conn, "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{answer}", answer.len()).unwrap();
+                    write!(conn, "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{answer}", answer.len()).ok();
                     body
                 })
                 .collect()
@@ -152,6 +172,13 @@ mod tests {
         assert!(chat(request(&url)).await.is_err());
         assert_eq!(chat(ChatRequest { allow_truncated: true, ..request(&url) }).await.unwrap(), "Halb");
         handle.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn riesige_antwort_wird_abgebrochen() {
+        let huge: &'static str = Box::leak("x".repeat(MAX_RESPONSE + 1).into_boxed_str());
+        let (url, _handle) = server(vec![("200 OK", huge)]);
+        assert!(chat(request(&url)).await.unwrap_err().to_string().contains("zu groß"));
     }
 
     #[test]

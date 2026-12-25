@@ -4,7 +4,7 @@
 use crate::platform::clipboard::Snapshot;
 use objc2::rc::autoreleasepool;
 use objc2::runtime::ProtocolObject;
-use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting};
+use objc2_app_kit::{NSPasteboard, NSPasteboardContentsOptions, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting};
 use objc2_foundation::{NSArray, NSData, NSString};
 
 /// Konvention von nspasteboard.org: Zwischenablage-Manager (Maccy, Raycast, Alfred …)
@@ -13,6 +13,12 @@ const TRANSIENT_TYPES: [&str; 2] = ["org.nspasteboard.TransientType", "org.nspas
 
 fn board() -> objc2::rc::Retained<NSPasteboard> {
     NSPasteboard::generalPasteboard()
+}
+
+/// Leeren für Inhalte, die auf diesem Mac bleiben sollen, statt über die allgemeine
+/// Zwischenablage auf anderen Apple-Geräten zu erscheinen.
+fn clear_local(pb: &NSPasteboard) {
+    pb.prepareForNewContentsWithOptions(NSPasteboardContentsOptions::CurrentHostOnly);
 }
 
 pub fn sequence() -> u32 {
@@ -53,7 +59,9 @@ pub fn restore(snap: &Snapshot, expected: u32) {
             })
             .collect();
         if pb.changeCount() as u32 != expected { return; }
-        pb.clearContents();
+        // Ob der alte Inhalt auf diesen Mac beschränkt war (Passwort-Manager), ist nicht zu
+        // erkennen. Im Zweifel bleibt er hier.
+        clear_local(&pb);
         if !items.is_empty() {
             pb.writeObjects(&NSArray::from_retained_slice(&items));
         }
@@ -75,7 +83,7 @@ pub fn set_text(text: &str, transient: bool) -> anyhow::Result<()> {
             }
         }
         let items = [ProtocolObject::<dyn NSPasteboardWriting>::from_retained(item)];
-        pb.clearContents();
+        if transient { clear_local(&pb); } else { pb.clearContents(); }
         if !pb.writeObjects(&NSArray::from_retained_slice(&items)) {
             anyhow::bail!("Zwischenablage hat den Text abgelehnt");
         }

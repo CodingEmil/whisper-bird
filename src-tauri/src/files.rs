@@ -177,7 +177,13 @@ fn worker() {
         let flag = Arc::new(AtomicBool::new(false));
         *st.files.current.lock().unwrap() = Some((id, token.clone(), flag.clone()));
         drop(queue);
-        let result = transcribe_one(id, &path, &model, output_dir.as_deref(), &token, &flag);
+        // Eine kaputte Datei, an der ein Decoder abstürzt, darf nicht die ganze Warteschlange anhalten.
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            transcribe_one(id, &path, &model, output_dir.as_deref(), &token, &flag)
+        }))
+        .unwrap_or_else(|_| {
+            Err(anyhow::anyhow!(crate::i18n::tr("Die Datei ist beschädigt und nicht lesbar", "The file is damaged and cannot be read")))
+        });
         *st.files.current.lock().unwrap() = None;
         match result {
             Ok((output, preview)) => st.files.update(id, |j| {

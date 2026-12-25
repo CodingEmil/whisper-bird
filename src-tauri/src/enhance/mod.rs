@@ -68,6 +68,10 @@ pub fn dictation_user_prompt(transcript: &str, ctx: &DictationContext) -> String
         p.push_str(&format!("- Custom words: {}\n", ctx.custom_words.join(", ")));
     }
     p.push_str(&format!("- Formatting: {}\n", category_guidance(ctx.app.category())));
+    if ctx.app.may_run_lines() {
+        // Passend zu dictation.rs: Umbrüche fallen dort ohnehin weg.
+        p.push_str("- Layout: one continuous line, no line breaks and no lists.\n");
+    }
     p.push_str("\nTranscript:\n<<<\n");
     p.push_str(transcript);
     p.push_str("\n>>>");
@@ -244,11 +248,11 @@ impl Enhancer {
             EnhanceProvider::Local => {
                 let path = self.local_model_path(&s.enhance_local_model)?;
                 let _in_use = self.llama.in_use();
-                let port = self.llama.ensure(&path).await?;
+                let (port, key) = self.llama.ensure(&path).await?;
                 let base = format!("http://127.0.0.1:{port}/v1");
                 api::chat(api::ChatRequest {
                     base_url: &base,
-                    api_key: None,
+                    api_key: Some(&key),
                     model: "local",
                     system,
                     user,
