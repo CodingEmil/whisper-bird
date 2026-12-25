@@ -48,10 +48,25 @@ const MAC_DOCUMENT: &[&str] = &[
     "org.libreoffice.script", "com.apple.textedit", "com.apple.notes",
 ];
 
+/// Terminals: Dort kann ein Zeilenumbruch im eingefügten Text sofort einen Befehl ausführen.
+const TERMINALS: &[&str] = &[
+    "windowsterminal.exe", "windowsterminalpreview.exe", "wt.exe", "openconsole.exe", "conhost.exe", "cmd.exe",
+    "powershell.exe", "pwsh.exe", "wsl.exe", "bash.exe", "mintty.exe", "conemu.exe", "conemu64.exe", "alacritty.exe",
+    "wezterm-gui.exe", "warp.exe", "tabby.exe", "hyper.exe", "rio.exe", "putty.exe", "kitty.exe", "mobaxterm.exe",
+];
+const MAC_TERMINALS: &[&str] = &[
+    "com.apple.terminal", "com.googlecode.iterm2", "dev.warp.", "com.mitchellh.ghostty", "net.kovidgoyal.kitty",
+    "org.alacritty", "com.github.wez.wezterm", "org.tabby", "co.zeit.hyper", "com.raphaelamorim.rio",
+];
+
 impl AppContext {
     fn bundle_in(&self, list: &[&str]) -> bool {
         let id = self.bundle_id.as_str();
         !id.is_empty() && list.iter().any(|&b| if b.ends_with('.') { id.starts_with(b) } else { id == b })
+    }
+
+    pub fn is_terminal(&self) -> bool {
+        TERMINALS.contains(&self.exe.as_str()) || self.bundle_in(MAC_TERMINALS)
     }
 
     /// Grobe Kategorie für die Enhance-Formatierung.

@@ -4,12 +4,13 @@ import { api, formatBytes, type DownloadProgress, type EnhanceMode, type Enhance
 import { Card, DraftInput, DraftTextarea, Progress, Row, Segmented, Select, useApp, useEvent } from "../lib/app";
 import { ModelRow, useModels } from "./Models";
 
+// Ohne Werkzeuge, siehe src-tauri/src/enhance/cli.rs. Ein Test vergleicht beide Listen.
 const CLI_PRESETS: Record<string, string> = {
-  claude: "claude -p --model haiku",
-  codex: "codex exec --skip-git-repo-check -",
-  gemini: 'gemini -m gemini-2.5-flash -p " "',
-  pi: "pi -p --no-session --no-tools",
-  copilot: "copilot -s --no-ask-user",
+  claude: 'claude -p --model haiku --tools "" --strict-mcp-config',
+  codex: 'codex exec --skip-git-repo-check --ignore-user-config --sandbox read-only --disable shell_tool --disable view_image --disable image_generation --disable apps --disable plugins -c web_search=disabled -',
+  gemini: 'gemini --skip-trust -m gemini-2.5-flash -e none --policy no-tools.toml -p " "',
+  pi: 'pi -p --no-session --no-tools',
+  copilot: 'copilot -s --no-ask-user --available-tools="" --disable-builtin-mcps',
 };
 
 /** Modell-Option je CLI, nach dem Programmnamen im Befehl – gilt auch, wenn der Befehl angepasst wurde. */

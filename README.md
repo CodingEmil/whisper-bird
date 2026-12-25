@@ -39,6 +39,8 @@ jeder anderen App. Die Spracherkennung läuft auf deinem Rechner, ohne Konto und
    | Windows, ohne Installation | `…_x64-portable.zip` |
    | Mac mit Apple-Chip, ab macOS 12 | `…_aarch64.dmg`, danach der [Anleitung für den Mac](docs/macos.md) folgen |
 
+   Mac-Versionen erscheinen seltener. Fehlt die `.dmg` im neuesten Release, steht dort ein Link zur letzten Mac-Version.
+
 2. **Modell wählen.** Beim ersten Start schlägt die App Parakeet Ultra vor (740 MB). Das passt für die meisten.
 3. **Sprechen.** Cursor in ein Textfeld, Shortcut drücken, reden, Shortcut drücken. <kbd>Esc</kbd> bricht ab.
 

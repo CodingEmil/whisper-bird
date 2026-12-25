@@ -30,7 +30,20 @@ fn check_focus(target: &AppContext) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Steuerzeichen entfernen: Sie wirken in vielen Programmen wie Tastendrücke oder beenden
+/// im Terminal das geschützte Einfügen. In Terminals bleibt zudem alles in einer Zeile, damit
+/// eine (womöglich manipulierte) Modellantwort dort keinen Befehl abschickt.
+fn clean_text(text: &str, terminal: bool) -> String {
+    let text = text.replace("\r\n", "\n").replace(['\r', '\u{2028}', '\u{2029}'], "\n");
+    let text: String = text.chars().filter(|c| matches!(c, '\n' | '\t') || !c.is_control()).collect();
+    if !terminal { return text; }
+    let lines: Vec<String> = text.split('\n').map(|l| l.replace('\t', " ")).filter(|l| !l.trim().is_empty()).collect();
+    lines.join(" ")
+}
+
 pub fn insert_text(text: &str, target: &AppContext, opts: &InsertOptions) -> anyhow::Result<()> {
+    let text = clean_text(text, target.is_terminal());
+    let text = text.as_str();
     if text.is_empty() { return Ok(()); }
     input::wait_modifiers_released(Duration::from_millis(1200));
     check_focus(target)?;
@@ -157,6 +170,24 @@ mod tests {
             assert_eq!(text.as_deref(), focused.then_some("Markierung"));
             assert!(clipboard::holds("eigene Kopie"));
         }
+    }
+
+    #[test]
+    fn steuerzeichen_werden_entfernt() {
+        assert_eq!(clean_text("Hallo\r\n\tWelt äöü 👋🏽\rEnde\n", false), "Hallo\n\tWelt äöü 👋🏽\nEnde\n");
+        assert_eq!(clean_text("a\u{1b}[201~b\u{3}\u{8}\u{7f}\u{9b}c", false), "a[201~bc");
+    }
+
+    #[test]
+    fn im_terminal_bleibt_alles_in_einer_zeile() {
+        assert_eq!(clean_text("echo a\n\r\nrm b\r\tc\u{2028}d\n", true), "echo a rm b  c d");
+        assert_eq!(clean_text("git status ", true), "git status ");
+        assert_eq!(clean_text("\n", true), "");
+        let app = |exe: &str, bundle_id: &str| AppContext { exe: exe.into(), bundle_id: bundle_id.into(), ..Default::default() };
+        assert!(app("windowsterminal.exe", "").is_terminal());
+        assert!(app("iterm2", "com.googlecode.iterm2").is_terminal());
+        assert!(!app("slack.exe", "").is_terminal());
+        assert!(!app("", "").is_terminal());
     }
 
     #[test]

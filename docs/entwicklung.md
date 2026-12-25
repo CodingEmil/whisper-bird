@@ -111,13 +111,15 @@ Der Workflow [`.github/workflows/build.yml`](../.github/workflows/build.yml) bau
 laufen TypeScript-Prüfung, UI-Tests und Rust-Unit-Tests; schlägt einer fehl, gibt es weder
 Dateien noch Release. Die End-to-End-Tests mit Modellen laufen nur lokal.
 
-Parallel baut ein zweiter Job auf `macos-latest` die Mac-App als `.dmg` (mit Rust-Unit-Tests
-vorab). Das Release entsteht erst, wenn beide Builds grün sind.
+Die Mac-App (`.dmg`, mit Rust-Unit-Tests vorab) baut ein eigener Job auf `macos-latest`, aber nur
+auf Wunsch. Normale Builds und Releases enthalten nur Windows.
 
 | Weg | So geht's |
 |---|---|
 | **Manuell** | `gh workflow run build.yml` (oder Actions → Build → *Run workflow*). Die Dateien hängen danach als Artifact am Lauf (`gh run download`). |
-| **Release** | `git tag v0.2.0 && git push origin v0.2.0` baut mit dieser Versionsnummer und legt ein GitHub Release mit allen Dateien an. |
+| **Release** | `git tag v0.2.0 && git push origin v0.2.0` baut mit dieser Versionsnummer und legt ein GitHub Release mit den Windows-Dateien an. |
+| **Mac nachziehen** | `gh workflow run build.yml --ref v0.2.0 -f platform=macos` baut die `.dmg` und hängt sie an das bestehende Release. Das geht mit Tags, die diesen Workflow schon enthalten. |
+| **Nur testen** | `-f platform=macos` auf einem Branch baut nur die Mac-App, `-f platform=beide` beide Versionen. |
 
 Der Release-Job nutzt das GitHub-Environment `update-signing` (nur `main` und Versionstags). Sein Secret `WHISPER_BIRD_UPDATE_KEY` enthält den privaten Ed25519-Schlüssel im PKCS#8-PEM-Format. Nur der öffentliche Schlüssel liegt in `src-tauri/update-public-key.hex`. Die beiden Signaturkommentare am Ende der Release-Notizen nicht entfernen. Sie binden jeweils Tag, Plattform, Dateinamen, Länge und SHA-256. Den Schlüssel nicht einfach austauschen: Vor einer Rotation muss ein noch mit dem alten Schlüssel signiertes Übergangsrelease den neuen öffentlichen Schlüssel ausliefern.
 
