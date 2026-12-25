@@ -1,4 +1,18 @@
-//! Texte, die das Backend selbst anzeigt (Tray, Overlay-Meldungen).
+//! Texte, die das Backend selbst anzeigt (Tray, Overlay-Meldungen, Fehler).
+
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Sprache der Oberfläche für `tr`. Gesetzt beim Laden und Speichern der Einstellungen.
+static ENGLISH: AtomicBool = AtomicBool::new(false);
+
+pub fn set_language(lang: &str) {
+    ENGLISH.store(lang != "de", Ordering::Relaxed);
+}
+
+/// Text in der Sprache der Oberfläche, für Fehler tief im Code ohne Zugriff auf die Einstellungen.
+pub fn tr(de: &'static str, en: &'static str) -> &'static str {
+    if ENGLISH.load(Ordering::Relaxed) { en } else { de }
+}
 
 pub fn t(lang: &str, key: &str) -> String {
     let de = lang == "de";
@@ -35,6 +49,15 @@ pub fn t(lang: &str, key: &str) -> String {
         "files_failed" => if de { "Datei konnte nicht transkribiert werden" } else { "Could not transcribe file" },
         "speaker" => if de { "Sprecher" } else { "Speaker" },
         "me" => if de { "Ich" } else { "Me" },
+        "meeting_interrupted" => if de { "Die Aufnahme wurde unterbrochen, weil Whisper Bird beendet wurde. Erhalten ist das Live-Transkript bis kurz davor." } else { "The recording was interrupted because Whisper Bird was closed. The live transcript up to shortly before is kept." },
+        "no_media" => if de { "Keine Audio- oder Videodateien gefunden" } else { "No audio or video files found" },
+        "tip_recording" => if de { "Aufnahme läuft" } else { "Recording" },
+        "tip_meeting" => if de { "Meeting läuft" } else { "Recording a meeting" },
+        "tip_processing" => if de { "Verarbeite …" } else { "Processing …" },
+        "quit_title" => if de { "Meeting läuft noch" } else { "Meeting still running" },
+        "quit_body" => if de { "Beim Beenden bricht die Aufnahme ab. Erhalten bleibt nur das Live-Transkript, ohne Sprecher und Notizen." } else { "Quitting stops the recording. Only the live transcript is kept, without speakers and notes." },
+        "quit_anyway" => if de { "Trotzdem beenden" } else { "Quit anyway" },
+        "cancel" => if de { "Abbrechen" } else { "Cancel" },
         "meeting_title" => if de { "Meeting" } else { "Meeting" },
         _ => key,
     };

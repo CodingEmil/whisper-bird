@@ -8,12 +8,12 @@ import { Bird } from "../lib/bird";
 import { isMac } from "../lib/platform";
 import { PermissionList, usePermissions } from "../lib/permissions";
 
-const CHOICES = ["parakeet-ultra","Qwen3-ASR-1.7B", "whisper-large-v3-turbo", "parakeet-unified-en-0.6b"];
+const CHOICES = ["parakeet-ultra", "Qwen3-ASR-1.7B", "whisper-large-v3-turbo", "parakeet-unified-en-0.6b"];
 
 export default function Onboarding({ onDone }: { onDone: () => void }) {
-  const { t, settings: s, update, lang } = useApp();
+  const { t, settings: s, update, lang, report } = useApp();
   const { models, progress } = useModels();
-  const [choice, setChoice] = useState(s.asr_model || CHOICES[0]);
+  const [choice, setChoice] = useState(CHOICES.includes(s.asr_model) ? s.asr_model : CHOICES[0]);
   // Unter macOS zuerst die Freigaben, sonst kommen Shortcuts und Einfügen nicht an.
   const [step, setStep] = useState<"permissions" | "model" | "download" | "try">(isMac ? "permissions" : "model");
   const perms = usePermissions();
@@ -23,6 +23,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     if (step === "download" && (model?.installed || p?.state === "done")) setStep("try");
+    if (step === "download" && p?.state === "cancelled") setStep("model");
   }, [step, model?.installed, p?.state]);
 
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -108,12 +109,16 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                   if (!(await update({ asr_model: choice }))) return;
                   if (model?.installed) setStep("try");
                   else {
-                    await api.downloadModel(choice);
-                    setStep("download");
+                    try {
+                      await api.downloadModel(choice);
+                      setStep("download");
+                    } catch (e) {
+                      report(e);
+                    }
                   }
                 }}
               >
-                <Download size={17} /> {t("onb.download")}
+                {model?.installed ? t("perm.continue") : <><Download size={17} /> {t("onb.download")}</>}
               </button>
             </div>
           </>
@@ -132,9 +137,18 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             {p?.state === "error" && (
               <div className="notice danger" role="alert">
                 <div className="spacer">{p.error}</div>
-                <button type="button" className="btn small" onClick={() => api.downloadModel(choice)}>{t("common.download")}</button>
+                <button type="button" className="btn small" onClick={() => api.downloadModel(choice).catch(report)}>{t("common.download")}</button>
               </div>
             )}
+            <div className="onboarding-actions">
+              {p?.state === "error" ? (
+                <button type="button" className="btn ghost" onClick={() => setStep("model")}>{t("onb.other_model")}</button>
+              ) : (
+                <button type="button" className="btn ghost" onClick={() => api.cancelDownload(choice)}>{t("common.cancel")}</button>
+              )}
+              {/* Der Download läuft im Hintergrund weiter. */}
+              <button type="button" className="btn" onClick={finish}>{t("onb.background")}</button>
+            </div>
           </>
         )}
 

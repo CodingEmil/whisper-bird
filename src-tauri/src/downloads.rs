@@ -39,10 +39,6 @@ impl Downloads {
         self.active.lock().unwrap().contains_key(id)
     }
 
-    pub fn active_ids(&self) -> Vec<String> {
-        self.active.lock().unwrap().keys().cloned().collect()
-    }
-
     pub fn cancel(&self, id: &str) {
         if let Some(flag) = self.active.lock().unwrap().get(id) {
             flag.store(true, Ordering::SeqCst);
@@ -78,7 +74,15 @@ impl Downloads {
         let this = self.clone();
         tauri::async_runtime::spawn(async move {
             let id = req.id.clone();
-            let result = run(&app, &req, &cancel).await;
+            // Den Abbruch auch dann sofort beachten, wenn gerade nichts ankommt.
+            let result = tokio::select! {
+                result = run(&app, &req, &cancel) => result,
+                _ = cancelled(&cancel) => Err(anyhow::anyhow!("abgebrochen")),
+            };
+            if result.is_err() && cancel.load(Ordering::SeqCst) {
+                // Vor dem Freigeben der ID: Ein neuer Download derselben Datei legt sie wieder an.
+                remove_partial(&req.dest);
+            }
             this.active.lock().unwrap().remove(&id);
             let (state, error) = match result {
                 Ok(()) => ("done", None),
@@ -104,6 +108,12 @@ impl Downloads {
     }
 }
 
+async fn cancelled(flag: &AtomicBool) {
+    while !flag.load(Ordering::SeqCst) {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
 fn part_path(dest: &Path) -> PathBuf {
     let mut name = dest.file_name().unwrap_or_default().to_os_string();
     name.push(".part");
@@ -120,6 +130,8 @@ async fn run(app: &AppHandle, req: &DownloadRequest, cancel: &AtomicBool) -> any
     let client = reqwest::Client::builder()
         .user_agent(concat!("WhisperBird/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(20))
+        // Reißt die Verbindung still ab, sonst hinge der Download für immer.
+        .read_timeout(Duration::from_secs(45))
         .build()?;
 
     let mut request = client.get(&req.url);
@@ -193,7 +205,10 @@ async fn run(app: &AppHandle, req: &DownloadRequest, cancel: &AtomicBool) -> any
         let actual = tokio::task::spawn_blocking(move || sha256_file(&path)).await??;
         if !actual.eq_ignore_ascii_case(expected) {
             let _ = tokio::fs::remove_file(&part).await;
-            anyhow::bail!("Prüfsumme stimmt nicht (Datei beschädigt). Bitte erneut laden.");
+            anyhow::bail!(crate::i18n::tr(
+                "Prüfsumme stimmt nicht (Datei beschädigt). Bitte erneut laden.",
+                "Checksum mismatch (damaged file). Please download it again."
+            ));
         }
     }
 

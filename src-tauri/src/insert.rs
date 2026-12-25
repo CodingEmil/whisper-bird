@@ -1,6 +1,7 @@
 //! Eingaben nur an das zuvor ausgewählte Ziel senden. Einen späteren Kopiervorgang
 //! des Nutzers beim Wiederherstellen der Zwischenablage nicht überschreiben.
 
+use crate::i18n::tr;
 use crate::platform::{clipboard, foreground::{self, AppContext}, input};
 use crate::settings::PasteMethod;
 use std::time::{Duration, Instant};
@@ -24,8 +25,8 @@ fn matches_target(target: &AppContext, current: &AppContext) -> bool {
 
 fn check_focus(target: &AppContext) -> anyhow::Result<()> {
     #[cfg(target_os = "macos")]
-    anyhow::ensure!(target.window.is_some(), "Zielfenster nicht erkennbar – Bedienungshilfen prüfen");
-    anyhow::ensure!(matches_target(target, &foreground::active_app()), "Zielfenster hat den Fokus verloren");
+    anyhow::ensure!(target.window.is_some(), "{}", tr("Zielfenster nicht erkennbar – Bedienungshilfen prüfen", "Target window not recognized – check Accessibility access"));
+    anyhow::ensure!(matches_target(target, &foreground::active_app()), "{}", tr("Zielfenster hat den Fokus verloren", "The target window lost focus"));
     Ok(())
 }
 
@@ -71,7 +72,7 @@ fn paste_via_clipboard(
     clipboard::set_text(text, !keep)?;
     std::thread::sleep(Duration::from_millis(25));
     let result = check_target().and_then(|_| {
-        anyhow::ensure!(clipboard::holds(text), "Zwischenablage wurde geändert");
+        anyhow::ensure!(clipboard::holds(text), "{}", tr("Zwischenablage wurde geändert", "The clipboard was changed"));
         paste();
         Ok(())
     });

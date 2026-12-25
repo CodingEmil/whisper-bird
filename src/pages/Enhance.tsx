@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, Download, FlaskConical, LoaderCircle } from "lucide-react";
+import { AlertTriangle, Check, Download, FlaskConical, LoaderCircle, RotateCcw } from "lucide-react";
 import { api, formatBytes, type DownloadProgress, type EnhanceMode, type EnhanceProvider, type LlamaStatus } from "../lib/api";
-import { Card, Progress, Row, Segmented, Select, useApp, useEvent } from "../lib/app";
+import { Card, DraftInput, DraftTextarea, Progress, Row, Segmented, Select, useApp, useEvent } from "../lib/app";
 import { ModelRow, useModels } from "./Models";
 
 const CLI_PRESETS: Record<string, string> = {
@@ -16,12 +16,12 @@ const CLI_PRESETS: Record<string, string> = {
 const MODEL_FLAG: Record<string, string> = { claude: "--model", codex: "-m", gemini: "-m", pi: "--model", copilot: "--model" };
 
 export default function Enhance() {
-  const { t, settings: s, update } = useApp();
+  const { t, settings: s, update, report } = useApp();
   const { models, progress, refresh } = useModels();
   const [llama, setLlama] = useState<LlamaStatus | null>(null);
   const [llamaProgress, setLlamaProgress] = useState<DownloadProgress | null>(null);
+  const [unpackError, setUnpackError] = useState<string | null>(null);
   const [defaultPrompt, setDefaultPrompt] = useState("");
-  const [prompt, setPrompt] = useState(s.enhance_system_prompt);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -36,8 +36,10 @@ export default function Enhance() {
   useEvent<DownloadProgress>("download-progress", (p) => {
     if (p.id === "llama-server") setLlamaProgress(p);
   });
-  useEvent("llama-installed", () => {
+  // Nach dem Download wird entpackt; erst dieses Event beendet die Installation.
+  useEvent<{ Ok?: null; Err?: string }>("llama-installed", (result) => {
     setLlamaProgress(null);
+    setUnpackError(result?.Err ?? null);
     refreshLlama();
   });
 
@@ -54,7 +56,8 @@ export default function Enhance() {
     }
   };
 
-  const llamaDownloading = llama?.downloading || llamaProgress?.state === "downloading" || llamaProgress?.state === "verifying";
+  const llamaDownloading = llama?.downloading || ["downloading", "verifying", "done"].includes(llamaProgress?.state ?? "");
+  const llamaError = llamaProgress?.state === "error" ? llamaProgress.error : unpackError;
 
   return (
     <>
@@ -103,7 +106,7 @@ export default function Enhance() {
         <Card title={t("enh.local")}>
           <Row
             label={t("enh.runtime")}
-            hint={llama?.installed ? t("enh.runtime_ok") : t("enh.runtime_missing", { size: formatBytes(llama?.size ?? 0) })}
+            hint={llama?.installed ? undefined : t("enh.runtime_missing", { size: formatBytes(llama?.size ?? 0) })}
           >
             {llama?.installed ? (
               <span className="badge success">
@@ -112,7 +115,10 @@ export default function Enhance() {
             ) : llamaDownloading ? (
               <LoaderCircle size={16} className="spin muted" />
             ) : (
-              <button type="button" className="btn small primary" onClick={() => api.installLlama().then(refreshLlama)}>
+              <button type="button" className="btn small primary" onClick={() => {
+                setUnpackError(null);
+                api.installLlama().then(refreshLlama).catch(report);
+              }}>
                 <Download size={14} /> {t("common.download")}
               </button>
             )}
@@ -122,9 +128,9 @@ export default function Enhance() {
               <Progress value={llamaProgress.total ? llamaProgress.downloaded / llamaProgress.total : 0} />
             </div>
           )}
-          {llamaProgress?.state === "error" && (
+          {llamaError && (
             <div className="card-inset">
-              <div className="notice danger">{llamaProgress.error}</div>
+              <div className="notice danger" role="alert">{llamaError}</div>
             </div>
           )}
           {models
@@ -178,7 +184,7 @@ export default function Enhance() {
                 ["gemini", "Gemini CLI"],
                 ["pi", "Pi"],
                 ["copilot", "Copilot CLI"],
-                ["custom", "Custom"],
+                ["custom", t("enh.custom")],
               ]}
               onChange={(preset) =>
                 update({
@@ -189,13 +195,12 @@ export default function Enhance() {
             />
           </Row>
           <Row label={t("enh.command")} hint={commandHint} stack>
-            <input
+            <DraftInput
               className="input wide mono"
               type="text"
               aria-label={t("enh.command")}
-              defaultValue={s.enhance_cli_command}
-              key={s.enhance_cli_command}
-              onBlur={(e) => update({ enhance_cli_command: e.target.value, enhance_cli_preset: "custom" })}
+              value={s.enhance_cli_command}
+              onSave={(enhance_cli_command) => update({ enhance_cli_command, enhance_cli_preset: "custom" })}
             />
           </Row>
         </Card>
@@ -204,31 +209,31 @@ export default function Enhance() {
       {s.enhance_provider === "api" && (
         <Card title={t("enh.api")}>
           <Row label={t("enh.base_url")} stack>
-            <input
+            <DraftInput
               className="input wide mono"
               type="text"
               aria-label={t("enh.base_url")}
-              defaultValue={s.enhance_api_base_url}
-              onBlur={(e) => update({ enhance_api_base_url: e.target.value.trim() })}
+              value={s.enhance_api_base_url}
+              onSave={(v) => update({ enhance_api_base_url: v.trim() })}
             />
           </Row>
           <Row label={t("enh.api_key")} stack>
-            <input
+            <DraftInput
               className="input wide mono"
               type="password"
               autoComplete="off"
               aria-label={t("enh.api_key")}
-              defaultValue={s.enhance_api_key}
-              onBlur={(e) => update({ enhance_api_key: e.target.value.trim() })}
+              value={s.enhance_api_key}
+              onSave={(v) => update({ enhance_api_key: v.trim() })}
             />
           </Row>
           <Row label={t("enh.api_model")} stack>
-            <input
+            <DraftInput
               className="input wide mono"
               type="text"
               aria-label={t("enh.api_model")}
-              defaultValue={s.enhance_api_model}
-              onBlur={(e) => update({ enhance_api_model: e.target.value.trim() })}
+              value={s.enhance_api_model}
+              onSave={(v) => update({ enhance_api_model: v.trim() })}
             />
           </Row>
         </Card>
@@ -238,38 +243,32 @@ export default function Enhance() {
         title={t("enh.prompt")}
         sub={t("enh.prompt_hint")}
         actions={
-          <button
-            type="button"
-            className="btn ghost small"
-            onClick={() => {
-              setPrompt("");
-              update({ enhance_system_prompt: "" });
-            }}
-          >
-            {t("enh.prompt_reset")}
-          </button>
+          s.enhance_system_prompt ? (
+            <button type="button" className="btn ghost small" onClick={() => update({ enhance_system_prompt: "" })}>
+              <RotateCcw size={14} /> {t("enh.prompt_reset")}
+            </button>
+          ) : undefined
         }
       >
         <div className="card-body">
-          <textarea
+          <DraftTextarea
             className="textarea mono"
             aria-label={t("enh.prompt")}
             rows={12}
-            value={prompt || defaultPrompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            onBlur={() => update({ enhance_system_prompt: prompt === defaultPrompt ? "" : prompt })}
+            value={s.enhance_system_prompt || defaultPrompt}
+            onSave={(v) => update({ enhance_system_prompt: v === defaultPrompt ? "" : v.trim() })}
           />
         </div>
         <Row label={t("enh.timeout")}>
-          <input
+          <DraftInput
             className="input num"
             type="number"
             aria-label={t("enh.timeout")}
             min={5}
             max={300}
             style={{ width: "6rem" }}
-            defaultValue={s.enhance_timeout_sec}
-            onBlur={(e) => update({ enhance_timeout_sec: Math.max(5, Number(e.target.value) || 30) })}
+            value={String(s.enhance_timeout_sec)}
+            onSave={(v) => update({ enhance_timeout_sec: Math.min(300, Math.max(5, Math.round(Number(v)) || 30)) })}
           />
         </Row>
       </Card>

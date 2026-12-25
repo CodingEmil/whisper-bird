@@ -3,6 +3,7 @@ import { Info } from "lucide-react";
 import type { Settings, ShortcutError } from "../lib/api";
 import { Card, Row, ShortcutInput, useApp } from "../lib/app";
 import type { TKey } from "../lib/i18n";
+import { shortcutsOverlap } from "../lib/shortcut-capture";
 
 type Field = "shortcut_dictate" | "shortcut_dictate_enhance" | "shortcut_edit" | "shortcut_meeting";
 
@@ -19,7 +20,7 @@ export default function Shortcuts() {
   const [conflict, setConflict] = useState<Field | null>(null);
 
   const set = async (field: Field, value: string) => {
-    const taken = FIELDS.some((f) => f.field !== field && value && s[f.field] === value);
+    const taken = FIELDS.some((f) => f.field !== field && shortcutsOverlap(s[f.field], value));
     if (taken) {
       setConflict(field);
       return;

@@ -4,6 +4,8 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
+use crate::i18n::tr;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -67,6 +69,18 @@ pub struct LlamaServer {
     bin_dir: PathBuf,
     running: Mutex<Option<Running>>,
     last_used: Mutex<Instant>,
+    /// Laufende Anfragen; solange eine läuft, gilt der Server nicht als untätig.
+    requests: AtomicUsize,
+}
+
+/// Hält den Server wach, bis die Anfrage fertig oder abgebrochen ist.
+pub struct InUse<'a>(&'a LlamaServer);
+
+impl Drop for InUse<'_> {
+    fn drop(&mut self) {
+        self.0.touch();
+        self.0.requests.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 impl LlamaServer {
@@ -77,6 +91,7 @@ impl LlamaServer {
             bin_dir,
             running: Mutex::new(None),
             last_used: Mutex::new(Instant::now()),
+            requests: AtomicUsize::new(0),
         }
     }
 
@@ -153,7 +168,16 @@ impl LlamaServer {
         false
     }
 
+    /// Notizen zu einem langen Meeting rechnen länger als die kürzeste Leerlaufzeit (2 min).
+    pub fn in_use(&self) -> InUse<'_> {
+        self.requests.fetch_add(1, Ordering::SeqCst);
+        InUse(self)
+    }
+
     pub fn idle_secs(&self) -> u64 {
+        if self.requests.load(Ordering::SeqCst) > 0 {
+            return 0;
+        }
         self.last_used.lock().unwrap().elapsed().as_secs()
     }
 
@@ -202,7 +226,7 @@ impl LlamaServer {
     fn spawn(&self, model: &Path) -> anyhow::Result<Running> {
         let exe = self.exe_path();
         if !exe.exists() {
-            anyhow::bail!("llama-server ist nicht installiert");
+            anyhow::bail!(tr("llama-server ist nicht installiert", "llama-server is not installed"));
         }
         let port = free_port()?;
         let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(8);
@@ -259,10 +283,13 @@ impl LlamaServer {
                 }
             }
             if !self.is_running() {
-                anyhow::bail!("llama-server ist abgestürzt (zu wenig Speicher oder Treiberproblem?)");
+                anyhow::bail!(tr(
+                    "llama-server ist abgestürzt (zu wenig Speicher oder Treiberproblem?)",
+                    "llama-server crashed (not enough memory or a driver problem?)"
+                ));
             }
             if Instant::now() > deadline {
-                anyhow::bail!("llama-server lädt nicht (Zeitüberschreitung)");
+                anyhow::bail!(tr("llama-server lädt nicht (Zeitüberschreitung)", "llama-server does not load (timed out)"));
             }
             tokio::time::sleep(Duration::from_millis(150)).await;
         }

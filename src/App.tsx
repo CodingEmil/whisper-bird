@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import {
   BookText,
   Boxes,
@@ -36,7 +36,6 @@ import Advanced from "./pages/Advanced";
 import Help from "./pages/Help";
 import Onboarding from "./pages/Onboarding";
 import { Bird } from "./lib/bird";
-import { isMac } from "./lib/platform";
 import { usePermissions } from "./lib/permissions";
 
 export type PageId =
@@ -143,12 +142,18 @@ function VersionFoot({ status, onOpen }: { status: UpdateStatus | null; onOpen: 
 
 export default function App() {
   const { t, settings } = useApp();
-  const [page, setPage] = useState<PageId>("home");
+  const [page, setPage] = useState<PageId>(() => PAGES.find((p) => p.id === window.__WB_PAGE__)?.id ?? "home");
   const [onboarding, setOnboarding] = useState(!settings.onboarding_done);
-  const [meetingActive, setMeetingActive] = useState(false);
+  const [meeting, setMeeting] = useState<string | null>(null);
+  const content = useRef<HTMLElement>(null);
   const { status: update } = useUpdate();
   const perms = usePermissions();
   useWindowShortcuts();
+
+  // Jede Seite beginnt oben, auch wenn die vorige weit gescrollt war.
+  useLayoutEffect(() => {
+    content.current?.scrollTo(0, 0);
+  }, [page]);
 
   useEffect(() => {
     document.documentElement.lang = settings.ui_language;
@@ -159,8 +164,11 @@ export default function App() {
       if (p === "onboarding") setOnboarding(true);
       else if (PAGES.some((x) => x.id === p)) setPage(p as PageId);
     });
-    api.meetingActive().then((id) => setMeetingActive(!!id));
-    const off2 = on<{ status: string }>("meeting-update", (m) => setMeetingActive(m.status === "recording"));
+    api.meetingRecording().then(setMeeting).catch(() => {});
+    // Auch ein anderes Meeting meldet sich, etwa wenn es umbenannt wird; die Aufnahme läuft dann weiter.
+    const off2 = on<{ id: string; status: string }>("meeting-update", (m) =>
+      setMeeting((cur) => (m.status === "recording" ? m.id : cur === m.id ? null : cur)),
+    );
     return () => {
       off1();
       off2();
@@ -180,7 +188,7 @@ export default function App() {
           <Bird size={36} />
           <div>
             <div className="brand-name">{t("app.name")}</div>
-            <div className="brand-sub">{isMac ? "lokal auf dem Mac" : "lokal auf Windows"}</div>
+            <div className="brand-sub">{t("app.sub")}</div>
           </div>
         </div>
         {NAV.map((g, i) => (
@@ -208,7 +216,7 @@ export default function App() {
                 >
                   <Icon size={18} />
                   <span className="nav-label">{t(p.key)}</span>
-                  {p.id === "meetings" && meetingActive && <span className="nav-badge">{t("meet.recording")}</span>}
+                  {p.id === "meetings" && meeting && <span className="nav-badge">{t("meet.badge")}</span>}
                   {p.id === "help" && update?.latest && <span className="nav-badge update">{t("update.badge")}</span>}
                 </button>
               );
@@ -217,7 +225,7 @@ export default function App() {
         ))}
         <VersionFoot status={update} onOpen={() => setPage("help")} />
       </nav>
-      <main className="content">
+      <main className="content" ref={content}>
         {perms?.required && !perms.accessibility && (
           <div className="notice warning" role="alert">
             <ShieldAlert size={18} />

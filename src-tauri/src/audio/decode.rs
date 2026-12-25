@@ -3,6 +3,7 @@
 
 use super::resample::Resampler;
 use super::SAMPLE_RATE;
+use crate::i18n::tr;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -21,7 +22,7 @@ const MAX_SAMPLES: usize = SAMPLE_RATE as usize * 60 * 60 * 4;
 struct TooLong;
 impl std::fmt::Display for TooLong {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Aufnahme zu lang (maximal 4 Stunden)")
+        f.write_str(tr("Aufnahme zu lang (maximal 4 Stunden)", "Recording too long (4 hours at most)"))
     }
 }
 impl std::error::Error for TooLong {}
@@ -46,14 +47,18 @@ pub fn decode_file(
 ) -> anyhow::Result<Vec<f32>> {
     match decode_symphonia(path, cancel, &mut progress) {
         Ok(samples) if !samples.is_empty() => Ok(samples),
-        Ok(_) => decode_ffmpeg(path, cancel).map_err(|e| anyhow::anyhow!("Keine Audiospur gefunden ({e})")),
+        Ok(_) => decode_ffmpeg(path, cancel).map_err(|e| anyhow::anyhow!("{} ({e})", tr("Keine Audiospur gefunden", "No audio track found"))),
         Err(e) => {
             if cancel.load(Ordering::SeqCst) || e.is::<TooLong>() {
                 return Err(e);
             }
             log::info!("symphonia konnte {} nicht lesen ({e:#}), versuche ffmpeg", path.display());
             decode_ffmpeg(path, cancel).map_err(|fe| {
-                anyhow::anyhow!("Format nicht unterstützt ({e:#}). Mit installiertem ffmpeg klappt es meist: {fe:#}")
+                anyhow::anyhow!(
+                    "{} ({e:#}). {}: {fe:#}",
+                    tr("Format nicht unterstützt", "Unsupported format"),
+                    tr("Mit installiertem ffmpeg klappt es meist", "It usually works with ffmpeg installed")
+                )
             })
         }
     }

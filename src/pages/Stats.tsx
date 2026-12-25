@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChartColumn, List, RotateCcw } from "lucide-react";
-import { api, formatDuration, type Stats as StatsData } from "../lib/api";
-import { Card, Segmented, useApp, useEvent } from "../lib/app";
+import { api, formatSpan, type Stats as StatsData } from "../lib/api";
+import { Card, Figure, Segmented, useApp, useEvent } from "../lib/app";
 import { useConfirm } from "../lib/confirm";
 import { languageName } from "../lib/i18n";
 
@@ -14,7 +14,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
   return (
     <div>
       <div className="figure-label">{label}</div>
-      <div className="figure-value">{value}</div>
+      <div className="figure-value"><Figure value={value} /></div>
       {hint && <div className="figure-hint">{hint}</div>}
     </div>
   );
@@ -40,17 +40,20 @@ function DailyChart({ days }: { days: StatsData["days"] }) {
   }, [days]);
 
   const max = Math.max(...series.map((s) => s.words), 1);
+  // Runde Obergrenze mit runder Hälfte, ohne die Balken in die untere Hälfte zu drücken.
   const niceMax = (() => {
     const p = Math.pow(10, Math.floor(Math.log10(max)));
-    return Math.ceil(max / p) * p;
+    return Math.max(2, [1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10].find((step) => step * p >= max)! * p);
   })();
+  const total = series.reduce((sum, s) => sum + s.words, 0);
+  const activeDays = series.filter((s) => s.words > 0).length;
   const fmtDay = (key: string, style: "short" | "long") =>
     new Date(key + "T12:00").toLocaleDateString(lang, style === "short" ? { day: "numeric", month: "numeric" } : { weekday: "short", day: "numeric", month: "long" });
 
   return (
     <Card
       title={t("stats.last30")}
-      sub={t("stats.words")}
+      sub={activeDays > 0 ? t("stats.average", { n: Math.round(total / activeDays).toLocaleString(lang) }) : t("stats.words")}
       actions={
         <Segmented
           value={table ? "table" : "chart"}
@@ -93,7 +96,7 @@ function DailyChart({ days }: { days: StatsData["days"] }) {
               {series.map((s, i) => (
                 <div key={s.day} className="daily-slot" onMouseEnter={() => setHover(i)}>
                   <div
-                    className={`daily-bar ${hover === i ? "hover" : ""}`}
+                    className={`daily-bar ${hover === i ? "hover" : ""} ${i === series.length - 1 ? "today" : ""}`}
                     style={{ height: `${(s.words / niceMax) * 100}%`, minHeight: s.words > 0 ? 2 : 0 }}
                   />
                 </div>
@@ -101,7 +104,8 @@ function DailyChart({ days }: { days: StatsData["days"] }) {
               {hover !== null && (
                 <div
                   className="daily-tip"
-                  style={{ left: `${((hover + 0.5) / series.length) * 100}%` }}
+                  // Am Rand bleibt der Hinweis in der Fläche.
+                  style={{ left: `clamp(5.5rem, ${((hover + 0.5) / series.length) * 100}%, 100% - 5.5rem)` }}
                 >
                   <div className="small muted">{fmtDay(series[hover].day, "long")}</div>
                   <div className="num" style={{ fontWeight: "var(--weight-strong)" }}>
@@ -117,7 +121,7 @@ function DailyChart({ days }: { days: StatsData["days"] }) {
           <div className="daily-labels">
             <span>{fmtDay(series[0].day, "short")}</span>
             <span>{fmtDay(series[14].day, "short")}</span>
-            <span>{fmtDay(series[29].day, "short")}</span>
+            <span>{t("stats.today")}</span>
           </div>
         </div>
       )}
@@ -126,7 +130,7 @@ function DailyChart({ days }: { days: StatsData["days"] }) {
 }
 
 export default function Stats() {
-  const { t, lang } = useApp();
+  const { t, lang, report } = useApp();
   const confirm = useConfirm();
   const [stats, setStats] = useState<StatsData | null>(null);
   const load = () => api.stats().then(setStats);
@@ -153,8 +157,8 @@ export default function Stats() {
       <div className="figures">
         <Tile label={t("stats.transcriptions")} value={compact(stats.count, lang)} />
         <Tile label={t("stats.words")} value={compact(stats.words, lang)} />
-        <Tile label={t("stats.duration")} value={formatDuration(stats.duration_ms)} />
-        <Tile label={t("stats.saved")} value={formatDuration(savedMs)} hint={t("stats.saved_hint")} />
+        <Tile label={t("stats.duration")} value={formatSpan(stats.duration_ms)} />
+        <Tile label={t("stats.saved")} value={formatSpan(savedMs)} hint={t("stats.saved_hint")} />
       </div>
       <div className="figures minor five">
         <Tile label={t("stats.wpm")} value={String(wpm)} />
@@ -193,7 +197,7 @@ export default function Stats() {
               icon: RotateCcw,
             });
             if (ok) {
-              await api.resetStats();
+              await api.resetStats().catch(report);
               load();
             }
           }}

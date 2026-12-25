@@ -67,21 +67,55 @@ pub fn set_status(status: &'static str) {
     let _ = state().app.run_on_main_thread(move || {
         if let Some(tray) = app.tray_by_id(TRAY_ID) {
             let _ = tray.set_icon(icon(status));
-            let tip = match status {
-                "recording" => "Whisper Bird – Aufnahme läuft",
-                "meeting" => "Whisper Bird – Meeting läuft",
-                "transcribing" | "enhancing" => "Whisper Bird – verarbeite …",
-                _ => "Whisper Bird",
+            let key = match status {
+                "recording" => Some("tip_recording"),
+                "meeting" => Some("tip_meeting"),
+                "transcribing" | "enhancing" => Some("tip_processing"),
+                _ => None,
             };
+            let lang = state().settings().ui_language;
+            let tip = key.map_or("Whisper Bird".into(), |k| format!("Whisper Bird – {}", t(&lang, k)));
             let _ = tray.set_tooltip(Some(tip));
         }
     });
     rebuild();
 }
 
+/// Nach dem Löschen im Verlauf: Gelöschtes darf nicht im Menü stehen bleiben.
+pub fn reload_last() {
+    set_last(&state().history.last().map(|e| e.text).unwrap_or_default());
+}
+
 pub fn set_last(text: &str) {
     *LAST.lock().unwrap() = text.to_string();
     rebuild();
+}
+
+/// Ein Shortcut mit den Tastennamen des Systems, ohne links/rechts: Im Menü ist wenig Platz.
+fn shortcut_label(shortcut: &str, lang: &str) -> String {
+    let de = lang == "de";
+    let mac = cfg!(target_os = "macos");
+    shortcut
+        .split('+')
+        .map(|key| {
+            let modifier = ["Ctrl", "Opt", "Shift", "Cmd"]
+                .into_iter()
+                .find(|m| key.strip_prefix(m).is_some_and(|side| matches!(side, "" | "Left" | "Right")));
+            match modifier.unwrap_or(key) {
+                "Ctrl" if mac => "⌃",
+                "Opt" if mac => "⌥",
+                "Shift" if mac => "⇧",
+                "Cmd" if mac => "⌘",
+                "Ctrl" if de => "Strg",
+                "Shift" if de => "Umschalt",
+                "Opt" => "Alt",
+                "Cmd" => "Win",
+                "Space" if de => "Leertaste",
+                other => other,
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(if mac { "" } else { "+" })
 }
 
 fn truncate(text: &str, max: usize) -> String {
@@ -127,10 +161,10 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let last_item = if last.is_empty() {
         MenuItem::with_id(app, "last", t(lang, "tray_none"), false, None::<&str>)?
     } else {
-        MenuItem::with_id(app, "last", format!("„{}“", truncate(&last, 60)), true, None::<&str>)?
+        MenuItem::with_id(app, "last", if lang == "de" { format!("„{}“", truncate(&last, 60)) } else { format!("“{}”", truncate(&last, 60)) }, true, None::<&str>)?
     };
     let dictate_label = if status == "recording" { t(lang, "tray_stop") } else { t(lang, "tray_dictate") };
-    let shortcut = s.shortcut_dictate.replace("Opt", "Alt").replace("Cmd", "Win");
+    let shortcut = shortcut_label(&s.shortcut_dictate, lang);
     let dictate = MenuItem::with_id(app, "dictate", format!("{dictate_label}\t{shortcut}"), status != "meeting", None::<&str>)?;
     let meeting_label = if st.meeting.is_active() { t(lang, "tray_meeting_stop") } else { t(lang, "tray_meeting_start") };
     let meeting = MenuItem::with_id(app, "meeting", meeting_label, true, None::<&str>)?;
@@ -233,10 +267,7 @@ pub fn handle_menu(app: &AppHandle, id: &str) {
         }
         "settings" => crate::show_main_window(None),
         "update" => crate::show_main_window(Some("help")),
-        "quit" => {
-            st.enhancer.llama.stop();
-            app.exit(0);
-        }
+        "quit" => quit(app.clone()),
         other => {
             if let Some(code) = other.strip_prefix("lang:") {
                 st.update_settings(|s| s.language = code.to_string());
@@ -247,6 +278,27 @@ pub fn handle_menu(app: &AppHandle, id: &str) {
             }
         }
     }
+}
+
+/// Beendet die App. Läuft ein Meeting, erst nachfragen: Aufnahme und Sprecher gingen verloren.
+fn quit(app: AppHandle) {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+    let st = state();
+    if !st.meeting.is_active() {
+        app.exit(0);
+        return;
+    }
+    let lang = st.settings().ui_language;
+    app.dialog()
+        .message(t(&lang, "quit_body"))
+        .title(t(&lang, "quit_title"))
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(t(&lang, "quit_anyway"), t(&lang, "cancel")))
+        .show(move |quit| {
+            if quit {
+                app.exit(0);
+            }
+        });
 }
 
 pub fn pick_files(app: AppHandle) {
@@ -262,4 +314,22 @@ pub fn pick_files(app: AppHandle) {
             crate::files::enqueue(paths);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shortcut_mit_tastennamen_des_systems() {
+        let label = |s| shortcut_label(s, "de");
+        if cfg!(target_os = "macos") {
+            assert_eq!(label("CtrlLeft+Shift+Space"), "⌃⇧Leertaste");
+        } else {
+            assert_eq!(label("CtrlLeft+ShiftRight+Space"), "Strg+Umschalt+Leertaste");
+            assert_eq!(label("Opt+Cmd+LeftArrow"), "Alt+Win+LeftArrow");
+            assert_eq!(shortcut_label("CtrlRight+ShiftLeft+E", "en"), "Ctrl+Shift+E");
+            assert_eq!(shortcut_label("Ctrl+Space", "en"), "Ctrl+Space");
+        }
+    }
 }

@@ -328,15 +328,21 @@ fn system_ui_language() -> String {
 
 pub fn load(path: &Path) -> Settings {
     match std::fs::read_to_string(path) {
-        Ok(text) => parse(&text),
+        Ok(text) => {
+            // Das nächste Speichern überschreibt die Datei: Was sich nicht lesen ließ, bleibt als Kopie.
+            if serde_json::from_str::<Settings>(&text).is_err() {
+                let _ = std::fs::copy(path, path.with_extension("json.bak"));
+            }
+            parse(&text)
+        }
         Err(_) => Settings::default(),
     }
 }
 
 fn parse(text: &str) -> Settings {
     let mut settings: Settings = serde_json::from_str(text).unwrap_or_else(|e| {
-        log::warn!("Einstellungen unlesbar ({e}), verwende Standardwerte");
-        Settings::default()
+        log::warn!("Einstellungen teilweise unlesbar ({e}), übernehme die gültigen Felder");
+        salvage(text)
     });
     // „Zwischenablage erhalten: aus“ hieß: Das Diktat bleibt in der Zwischenablage.
     if let Some(preserve) = settings.preserve_clipboard.take() {
@@ -346,6 +352,22 @@ fn parse(text: &str) -> Settings {
     // Standard und hielt Gemma dauerhaft im Grafikspeicher; dafür gilt jetzt der neue Standard.
     if settings.enhance_keep_loaded.take() == Some(false) {
         settings.enhance_unload_after_min = 2;
+    }
+    settings
+}
+
+/// Übernimmt jedes Feld einzeln. Ein unbekannter Wert, etwa nach dem Wechsel auf eine
+/// ältere Version, setzt so nur sein eigenes Feld zurück, nicht Wörter, Snippets und Schlüssel.
+fn salvage(text: &str) -> Settings {
+    let mut settings = Settings::default();
+    let Ok(serde_json::Value::Object(fields)) = serde_json::from_str(text) else { return settings };
+    for (key, value) in fields {
+        let Ok(serde_json::Value::Object(mut candidate)) = serde_json::to_value(&settings) else { continue };
+        candidate.insert(key.clone(), value);
+        match serde_json::from_value(serde_json::Value::Object(candidate)) {
+            Ok(next) => settings = next,
+            Err(e) => log::warn!("Einstellung {key} unlesbar ({e}), verwende den Standard"),
+        }
     }
     settings
 }
@@ -380,6 +402,22 @@ mod tests {
         let path = folder.path().join("settings.json");
         commit(&path, &mut current, patch).unwrap();
         assert_eq!(load(&path).asr_remote_url, "https://example.test");
+    }
+
+    #[test]
+    fn kaputtes_feld_setzt_nicht_alles_zurueck() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("settings.json");
+        let text = r#"{"activation": "telepathie", "custom_words": ["Birdy"], "enhance_api_key": "geheim", "sound_volume": "laut"}"#;
+        std::fs::write(&path, text).unwrap();
+        let s = load(&path);
+        assert_eq!(s.custom_words, ["Birdy"]);
+        assert_eq!(s.enhance_api_key, "geheim");
+        assert_eq!(s.activation, Activation::Toggle);
+        assert_eq!(s.sound_volume, 0.5);
+        assert_eq!(std::fs::read_to_string(folder.path().join("settings.json.bak")).unwrap(), text);
+        // Gar kein JSON: Standardwerte.
+        assert!(parse("{kaputt").custom_words.is_empty());
     }
 
     #[test]

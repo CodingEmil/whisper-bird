@@ -72,8 +72,7 @@ Verlauf und Modelle bleiben dabei erhalten, weil sie nicht in der App liegen.
 
 1. **Neue Version finden:** Das Menü in der Menüleiste zeigt **Update verfügbar**. Unter
    **Hilfe & Info** führt **Herunterladen** zur Release-Seite. Dort die neue `.dmg` laden.
-2. **App beenden:** Im Menü in der Menüleiste **Whisper Bird beenden** wählen. Erscheint dabei
-   eine Absturzmeldung, siehe [Bekannte Probleme](#bekannte-probleme).
+2. **App beenden:** Im Menü in der Menüleiste **Whisper Bird beenden** wählen.
 3. **App ersetzen:** Die `.dmg` öffnen, **Whisper Bird** in **Programme** ziehen und
    **Ersetzen** wählen. Die `.dmg` danach auswerfen.
 4. **Start erlauben:** macOS blockiert auch die neue Version beim ersten Start. Das geht wie unter
@@ -102,13 +101,8 @@ tccutil reset Accessibility dev.emil.whisper-island
 
 ## Bekannte Probleme
 
-Stand: Version 0.2.2.
-
 | Was passiert | Was du tun kannst |
 |---|---|
-| **Absturzmeldung beim Beenden**, solange ein Spracherkennungsmodell geladen ist. | Meldung schließen und die App bei Bedarf neu starten. Im Test blieben Einstellungen und Verlauf dabei erhalten. Behoben in 0.2.2, beim Beenden von 0.2.1 für das Update kann sie aber noch ein letztes Mal erscheinen. |
-| **Overlay springt in die Mitte**, wenn eine Aufnahme startet oder endet oder die App neu startet. Betrifft vor allem Positionen in der rechten oder unteren Bildschirmhälfte auf Retina-Displays. | Behoben in 0.2.2. Nach dem Update den Vogel einmal neu an die gewünschte Stelle ziehen. |
-| **Menü „Text bearbeiten“ öffnet nicht am Mauszeiger**, sondern dort, wo es zuletzt war. Betrifft Retina-Displays, wenn der Mauszeiger rechts oder unten liegt. | Behoben in 0.2.2. |
 | **Das erste Diktat einer neuen Version kann verzögert starten.** Das Mikrofon brauchte im Test dabei 5 bis 7 Sekunden, danach nur noch Millisekunden, auch nach einem Neustart der App. | Beim ersten Diktat nach dem Update ein paar Sekunden warten, bevor du sprichst. Fehlt der Anfang, ihn noch einmal sprechen. |
 
 ## Gut zu wissen

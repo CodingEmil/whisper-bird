@@ -71,6 +71,13 @@ impl FileJobs {
         });
     }
 
+    /// Der ganze Text eines fertigen Auftrags, aus dessen Textdatei.
+    pub fn text(&self, id: u64) -> anyhow::Result<String> {
+        let output = self.jobs.lock().unwrap().iter().find(|j| j.id == id).and_then(|j| j.output.clone());
+        let output = output.ok_or_else(|| anyhow::anyhow!(crate::i18n::tr("Keine Textdatei vorhanden", "No text file available")))?;
+        Ok(std::fs::read_to_string(output)?)
+    }
+
     pub fn clear_finished(&self) {
         self.jobs
             .lock()
@@ -115,8 +122,7 @@ pub fn enqueue(paths: Vec<PathBuf>) {
         collect_media(p, &mut files, 0);
     }
     let warning = if files.is_empty() {
-        let lang = st.settings().ui_language;
-        Some(if lang == "de" { "Keine Audio- oder Videodateien gefunden".into() } else { "No audio or video files found".into() })
+        Some(crate::i18n::t(&st.settings().ui_language, "no_media"))
     } else {
         model.as_ref().err().map(|e| {
             crate::show_main_window(Some("models"));
@@ -124,13 +130,7 @@ pub fn enqueue(paths: Vec<PathBuf>) {
         })
     };
     if let Some(message) = warning {
-        overlay::set(OverlayPhase::Warning, Some(message), false, None);
-        std::thread::spawn(|| {
-            std::thread::sleep(std::time::Duration::from_millis(2500));
-            if overlay::current() == OverlayPhase::Warning {
-                overlay::set(OverlayPhase::Idle, None, false, None);
-            }
-        });
+        overlay::set_for(2500, OverlayPhase::Warning, Some(message), false);
         if files.is_empty() {
             return;
         }
@@ -199,16 +199,19 @@ fn worker() {
     st.files.running.store(false, Ordering::SeqCst);
     st.restore_dictation_model();
     if overlay::current() == OverlayPhase::Files {
-        overlay::set(OverlayPhase::Done, None, false, None);
-        std::thread::sleep(std::time::Duration::from_millis(900));
-        if overlay::current() == OverlayPhase::Done {
-            overlay::set(OverlayPhase::Idle, None, false, None);
-        }
+        overlay::set_for(900, OverlayPhase::Done, None, false);
     }
     // Neue Jobs während des Abschlusses?
     if !st.files.queue.lock().unwrap().is_empty() && !st.files.running.swap(true, Ordering::SeqCst) {
         std::thread::spawn(worker);
     }
+}
+
+/// Die ersten `max` Zeichen, mit „…“ nur, wenn wirklich etwas fehlt.
+pub fn preview(text: &str, max: usize) -> String {
+    let mut chars = text.chars();
+    let start: String = chars.by_ref().take(max).collect();
+    if chars.next().is_some() { format!("{} …", start.trim_end()) } else { start }
 }
 
 fn show_progress(name: &str, progress: f32) {
@@ -268,7 +271,7 @@ fn transcribe_one(
     anyhow::ensure!(!flag.load(Ordering::SeqCst), "abgebrochen");
     let output = output::write(path, output_dir, &text)?;
 
-    let preview: String = text.chars().take(280).collect();
+    let preview = preview(&text, 280);
     if let Ok(entry) = st.history.add(
         NewEntry {
             text: text.clone(),
@@ -284,4 +287,16 @@ fn transcribe_one(
         let _ = st.app.emit("history-added", &entry);
     }
     Ok((output, preview))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::preview;
+
+    #[test]
+    fn vorschau_kuerzt_nur_bei_bedarf() {
+        assert_eq!(preview("Grüße", 5), "Grüße");
+        assert_eq!(preview("Grüße aus Köln", 6), "Grüße …");
+        assert_eq!(preview("", 5), "");
+    }
 }

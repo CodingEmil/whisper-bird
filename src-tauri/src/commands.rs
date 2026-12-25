@@ -60,8 +60,9 @@ pub fn set_settings(app: AppHandle, patch: serde_json::Value) -> CmdResult<Setti
         || old.asr_remote_key != new.asr_remote_key
         || old.asr_remote_model != new.asr_remote_model
     {
-        st.asr.unload();
         std::thread::spawn(|| {
+            // Wartet eine laufende Transkription ab, deshalb nicht hier im Hauptthread.
+            state().asr.unload();
             if let Err(e) = state().load_asr() {
                 log::warn!("Modell konnte nicht geladen werden: {e:#}");
             }
@@ -163,6 +164,7 @@ fn start_model_download(id: &str) -> CmdResult<()> {
     let info = catalog::find(id).ok_or("Unbekanntes Modell")?;
     let dest = st.dirs.models.join(info.filename);
     let kind = info.kind;
+    let vad = id == catalog::VAD_MODEL;
     st.downloads.start(
         st.app.clone(),
         DownloadRequest {
@@ -174,6 +176,12 @@ fn start_model_download(id: &str) -> CmdResult<()> {
         },
         move |_app| {
             let st = state();
+            if vad {
+                // Gleich bereithalten: Lange Diktate werden damit an Sprechpausen zerlegt.
+                if let Err(e) = st.load_vad() {
+                    log::warn!("VAD-Modell konnte nicht geladen werden: {e:#}");
+                }
+            }
             if kind == ModelKind::Asr {
                 // VAD gehört dazu (1 MB) – für Dateien und Meetings.
                 if !st.model_installed(catalog::VAD_MODEL) {
@@ -197,23 +205,19 @@ pub fn download_model(id: String) -> CmdResult<()> {
 
 #[tauri::command]
 pub fn cancel_download(id: String) {
-    let st = state();
-    st.downloads.cancel(&id);
-    if let Some(info) = catalog::find(&id) {
-        let dest = st.dirs.models.join(info.filename);
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_millis(500));
-            crate::downloads::remove_partial(&dest);
-        });
-    }
+    state().downloads.cancel(&id);
 }
 
-#[tauri::command]
+/// Wartet ggf. eine laufende Transkription ab, deshalb nicht im Hauptthread.
+#[tauri::command(async)]
 pub fn delete_model(id: String) -> CmdResult<()> {
     let st = state();
     let info = catalog::find(&id).ok_or("Unbekanntes Modell")?;
     if st.asr.loaded_id().as_deref() == Some(info.id) {
         st.asr.unload();
+    }
+    if info.id == catalog::VAD_MODEL {
+        st.asr.unload_vad();
     }
     if info.kind == ModelKind::Llm {
         st.enhancer.llama.stop();
@@ -266,7 +270,7 @@ pub fn install_llama() -> CmdResult<()> {
 
 // ---------- Audio ----------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_microphones() -> Vec<crate::audio::mic::MicDevice> {
     crate::audio::mic::list_devices()
 }
@@ -355,7 +359,9 @@ pub fn history_query(query: Query) -> CmdResult<Vec<Entry>> {
 
 #[tauri::command]
 pub fn history_delete(id: i64) -> CmdResult<()> {
-    state().history.delete(id).map_err(err)
+    state().history.delete(id).map_err(err)?;
+    crate::tray::reload_last();
+    Ok(())
 }
 
 #[tauri::command]
@@ -365,7 +371,9 @@ pub fn history_clear_legacy_meetings() -> CmdResult<()> {
 
 #[tauri::command]
 pub fn history_clear() -> CmdResult<()> {
-    state().history.clear().map_err(err)
+    state().history.clear().map_err(err)?;
+    crate::tray::reload_last();
+    Ok(())
 }
 
 #[tauri::command]
@@ -498,6 +506,12 @@ pub fn files_list() -> Vec<crate::files::FileJob> {
     state().files.list()
 }
 
+/// Der vollständige Text einer fertigen Datei; die Liste trägt nur eine Vorschau.
+#[tauri::command(async)]
+pub fn files_text(id: u64) -> CmdResult<String> {
+    state().files.text(id).map_err(err)
+}
+
 #[tauri::command]
 pub fn files_cancel(id: u64) {
     state().files.cancel(id);
@@ -525,7 +539,7 @@ pub fn meeting_active() -> Option<String> {
     state().meeting.active_id()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn meeting_list() -> Vec<MeetingSummary> {
     crate::meeting::list()
 }

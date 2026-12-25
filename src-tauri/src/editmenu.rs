@@ -279,9 +279,7 @@ fn force_foreground(w: &tauri::WebviewWindow) {
 pub fn close(restore_focus: bool) {
     let st = state();
     let session = st.editmenu.session.lock().unwrap().take();
-    if st.dictation.is_recording() {
-        st.dictation.cancel();
-    }
+    st.dictation.cancel_instruction();
     let app = st.app.clone();
     let _ = st.app.run_on_main_thread(move || {
         if let Some(w) = app.get_webview_window(LABEL) {
@@ -320,7 +318,7 @@ pub async fn run(instruction: String) -> Result<String, String> {
 pub fn apply(text: String) -> Result<(), String> {
     let st = state();
     let session = st.editmenu.session.lock().unwrap().take();
-    let Some(session) = session else { return Err("Keine aktive Sitzung".into()) };
+    let Some(session) = session else { return Err(crate::i18n::tr("Keine aktive Sitzung", "No active session").into()) };
     let app = st.app.clone();
     let _ = st.app.run_on_main_thread(move || {
         if let Some(w) = app.get_webview_window(LABEL) {

@@ -41,7 +41,9 @@ function IdleIcon({ drop, meeting }: { drop: boolean; meeting: number | null }) 
       }}
       onMouseMove={(e) => {
         const d = down.current;
-        if (d && Math.hypot(e.screenX - d.x, e.screenY - d.y) > 4) {
+        // Außerhalb losgelassen: Ohne gedrückte Taste nicht am Zeiger kleben.
+        if (e.buttons !== 1) down.current = null;
+        else if (d && Math.hypot(e.screenX - d.x, e.screenY - d.y) > 4) {
           down.current = null;
           getCurrentWindow().startDragging();
         }

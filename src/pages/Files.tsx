@@ -6,6 +6,7 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { api, type FileJob } from "../lib/api";
 import { Card, CopyButton, Progress, Row, Segmented, useApp, useEvent } from "../lib/app";
 import type { TKey } from "../lib/i18n";
+import { ModelRow, useModels } from "./Models";
 
 const STATUS_KEY: Record<FileJob["status"], TKey> = {
   queued: "files.queued",
@@ -17,7 +18,8 @@ const STATUS_KEY: Record<FileJob["status"], TKey> = {
 };
 
 export default function Files() {
-  const { t, settings: s, update } = useApp();
+  const { t, settings: s, update, report } = useApp();
+  const { models, progress, refresh } = useModels();
   const [jobs, setJobs] = useState<FileJob[]>([]);
   const [dragging, setDragging] = useState(false);
 
@@ -48,7 +50,9 @@ export default function Files() {
   );
   useEvent("file-jobs-cleared", () => api.filesList().then(setJobs));
 
-  const running = jobs.some((j) => ["queued", "decoding", "transcribing"].includes(j.status));
+  const isActive = (j: FileJob) => ["queued", "decoding", "transcribing"].includes(j.status);
+  // Ohne das VAD-Modell scheitert jede Datei, erst nach dem Dekodieren. Lieber gleich anbieten.
+  const vad = models.find((m) => m.kind === "vad" && !m.installed);
 
   return (
     <>
@@ -73,6 +77,7 @@ export default function Files() {
       </div>
 
       <Card>
+        {vad && <ModelRow model={vad} progress={progress[vad.id]} onChanged={refresh} />}
         <Row label={t("files.output")} hint={s.file_output_dir ?? undefined}>
           <Segmented
             value={s.file_output_dir ? "custom" : "same"}
@@ -95,7 +100,7 @@ export default function Files() {
         <Card
           title={t("files.queue")}
           actions={
-            !running || jobs.some((j) => ["done", "error", "cancelled"].includes(j.status)) ? (
+            jobs.some((j) => !isActive(j)) ? (
               <button type="button" className="btn ghost small" onClick={() => api.filesClear()}>
                 {t("files.clear")}
               </button>
@@ -103,7 +108,7 @@ export default function Files() {
           }
         >
           {jobs.map((j) => {
-            const active = ["queued", "decoding", "transcribing"].includes(j.status);
+            const active = isActive(j);
             return (
               <div className="row top" key={j.id}>
                 <div className="row-text">
@@ -124,17 +129,18 @@ export default function Files() {
                       <Progress value={j.progress} />
                     </div>
                   )}
-                  {j.error && <div className="preview error-text">{j.error}</div>}
-                  {j.preview && <div className="preview selectable">{j.preview} …</div>}
+                  {j.error && <div className="preview error-text selectable">{j.error}</div>}
+                  {j.preview && <div className="preview selectable">{j.preview}</div>}
+                  {j.status === "done" && !j.preview && <div className="preview">{t("files.no_speech")}</div>}
                   {j.output && <div className="preview mono">{j.output}</div>}
                 </div>
                 <div className="row-control">
                   {j.output && (
-                    <button type="button" className="btn ghost small" onClick={() => revealItemInDir(j.output!)}>
+                    <button type="button" className="btn ghost small" onClick={() => revealItemInDir(j.output!).catch(report)}>
                       <FolderOpen size={14} /> {t("files.show")}
                     </button>
                   )}
-                  {j.preview && <CopyButton text={j.preview} small />}
+                  {j.preview && <CopyButton text={() => api.filesText(j.id)} small />}
                   {active && (
                     <button type="button" className="btn ghost icon" aria-label={t("common.cancel")} onClick={() => api.filesCancel(j.id)}>
                       <X size={15} />

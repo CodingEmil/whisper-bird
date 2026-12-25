@@ -1,16 +1,13 @@
 import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import type { Snippet } from "../lib/api";
-import { Card, useApp } from "../lib/app";
+import { Card, DraftInput, DraftTextarea, useApp } from "../lib/app";
 
 export function ChipInput({ values, onChange, placeholder }: { values: string[]; onChange: (v: string[]) => void; placeholder: string }) {
   const { t } = useApp();
   const [draft, setDraft] = useState("");
   const add = () => {
-    const parts = draft
-      .split(/[,;\n]/)
-      .map((p) => p.trim())
-      .filter((p) => p && !values.includes(p));
+    const parts = [...new Set(draft.split(/[,;\n]/).map((p) => p.trim()))].filter((p) => p && !values.includes(p));
     if (parts.length) onChange([...values, ...parts]);
     setDraft("");
   };
@@ -50,6 +47,7 @@ export default function Words() {
   const { t, settings: s, update } = useApp();
 
   const setSnippets = (snippets: Snippet[]) => update({ snippets });
+  const patch = (i: number, p: Partial<Snippet>) => setSnippets(s.snippets.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
   return (
     <>
@@ -72,30 +70,30 @@ export default function Words() {
           <div className="row fields" key={`${s.snippets.length}-${i}`}>
             <label className="field">
               <span>{t("words.trigger")}</span>
-              <input
+              <DraftInput
                 className="input"
                 type="text"
-                defaultValue={sn.trigger}
-                onBlur={(e) => setSnippets(s.snippets.map((x, j) => (j === i ? { ...x, trigger: e.target.value } : x)))}
+                // Ein neues, leeres Snippet gleich ausfüllen.
+                autoFocus={!sn.trigger && !sn.text}
+                value={sn.trigger}
+                onSave={(trigger) => patch(i, { trigger })}
               />
             </label>
             <label className="field">
               <span>{t("words.text")}</span>
-              <textarea
+              <DraftTextarea
                 className="textarea"
                 rows={3}
-                defaultValue={sn.text}
+                value={sn.text}
                 onKeyDown={(e) => {
                   // Tab im Snippet-Text erlauben.
-                  if (e.key === "Tab") {
+                  // Umschalt+Tab verlässt das Feld, sonst käme man per Tastatur nicht mehr heraus.
+                  if (e.key === "Tab" && !e.shiftKey) {
                     e.preventDefault();
-                    const el = e.currentTarget;
-                    const { selectionStart: a, selectionEnd: b, value } = el;
-                    el.value = value.slice(0, a) + "\t" + value.slice(b);
-                    el.selectionStart = el.selectionEnd = a + 1;
+                    document.execCommand("insertText", false, "\t");
                   }
                 }}
-                onBlur={(e) => setSnippets(s.snippets.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+                onSave={(text) => patch(i, { text })}
               />
             </label>
             <button

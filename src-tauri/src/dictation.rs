@@ -33,7 +33,16 @@ enum Phase {
     Idle,
     Starting { mode: Mode, stop_requested: bool, generation: u64 },
     Recording { rec: MicRecording, started: Instant, mode: Mode, app: AppContext, model: AsrModel },
-    Processing { cancel: CancelToken },
+    Processing { cancel: CancelToken, mode: Mode },
+}
+
+/// Meldet dem Menü „Text bearbeiten“ das Gehörte; leer heißt: Es kam nichts, das Mikrofon
+/// ist wieder aus. Muss auf jedem Weg aus einer Sprachanweisung kommen, sonst hört das Menü
+/// scheinbar ewig zu.
+fn instruction_done(mode: Mode, text: &str) {
+    if mode == Mode::Instruction {
+        let _ = state().app.emit_to(crate::editmenu::LABEL, "editmenu-voice", text);
+    }
 }
 
 pub struct Dictation {
@@ -95,16 +104,16 @@ impl Dictation {
         let st = state();
         let s = st.settings();
         if st.meeting.is_active() {
-            overlay::set(OverlayPhase::Warning, Some(t(&s.ui_language, "meeting_running")), false, None);
-            schedule_idle(2500);
+            overlay::set_for(2500, OverlayPhase::Warning, Some(t(&s.ui_language, "meeting_running")), false);
+            instruction_done(mode, "");
             return;
         }
         let Some(model) = st.usable_asr_model() else {
             if s.sounds {
                 sounds::play(Sound::Error, s.sound_volume);
             }
-            overlay::set(OverlayPhase::Error, Some(t(&s.ui_language, "no_model")), false, None);
-            schedule_idle(4000);
+            overlay::set_for(4000, OverlayPhase::Error, Some(t(&s.ui_language, "no_model")), false);
+            instruction_done(mode, "");
             crate::show_main_window(Some("models"));
             return;
         };
@@ -112,6 +121,8 @@ impl Dictation {
             let mut phase = self.phase.lock().unwrap();
             // Ein Meeting kann während der Modellprüfung seinen Start reserviert haben.
             if !matches!(*phase, Phase::Idle) || st.meeting.is_active() {
+                drop(phase);
+                instruction_done(mode, "");
                 return;
             }
             let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
@@ -162,15 +173,17 @@ impl Dictation {
                         model: model.clone(),
                     };
                     drop(phase);
-                    if s.audio_ducking {
-                        // Kurz warten, damit der Startton noch zu hören ist.
-                        std::thread::sleep(Duration::from_millis(250));
-                        if self.is_recording() {
-                            ducking::duck(s.ducking_level);
-                        }
-                    }
                     if stop_now {
                         self.stop();
+                    } else if s.audio_ducking {
+                        // Kurz warten, damit der Startton noch zu hören ist.
+                        std::thread::sleep(Duration::from_millis(250));
+                        // Unter dem Lock: Endet die Aufnahme genau jetzt, kommt deren `restore`
+                        // sicher danach. Sonst bliebe die Systemlautstärke unten.
+                        let phase = self.phase.lock().unwrap();
+                        if matches!(*phase, Phase::Recording { .. }) && self.generation.load(Ordering::SeqCst) == generation {
+                            ducking::duck(s.ducking_level);
+                        }
                     }
                 }
                 Ok(rec) => {
@@ -178,11 +191,20 @@ impl Dictation {
                     drop(phase);
                     let _ = rec.stop();
                 }
+                // Schon abgebrochen: Ein neueres Diktat nicht zurücksetzen und nichts melden.
+                Err(e) if !still_ours => {
+                    log::warn!("Mikrofon konnte nach dem Abbruch nicht geöffnet werden: {e:#}");
+                    return;
+                }
                 Err(e) => {
-                    *phase = Phase::Idle;
-                    drop(phase);
                     log::error!("Mikrofon konnte nicht geöffnet werden: {e:#}");
-                    finish_with_error(&s, format!("{}: {e}", t(&s.ui_language, "mic_failed")));
+                    drop(phase);
+                    finish_with_error(&s, mode, format!("{}: {e}", t(&s.ui_language, "mic_failed")));
+                    // Wie beim Ende: erst aufräumen, dann freigeben.
+                    let mut phase = self.phase.lock().unwrap();
+                    if matches!(*phase, Phase::Starting { generation: g, .. } if g == generation) {
+                        *phase = Phase::Idle;
+                    }
                     return;
                 }
             }
@@ -205,7 +227,7 @@ impl Dictation {
             }
             Phase::Recording { rec, started, mode, app, model } => {
                 let cancel = CancelToken::new();
-                *phase = Phase::Processing { cancel: cancel.clone() };
+                *phase = Phase::Processing { cancel: cancel.clone(), mode };
                 drop(phase);
                 let s = state().settings();
                 if s.sounds {
@@ -213,18 +235,36 @@ impl Dictation {
                 }
                 ducking::restore();
                 std::thread::spawn(move || {
-                    let result = process(rec, started, mode, app, &model, &cancel);
-                    *self.phase.lock().unwrap() = Phase::Idle;
-                    state().hotkeys.set_cancel_active(false);
-                    emit_status("idle", None);
-                    if let Err(e) = result {
-                        let s = state().settings();
-                        log::error!("Diktat fehlgeschlagen: {e:#}");
-                        finish_with_error(&s, format!("{e}"));
+                    // Erst aufräumen, dann freigeben: Ein sofort folgendes Diktat verlöre sonst
+                    // sein Escape und seinen Status an die Nachzügler von diesem hier.
+                    match process(rec, started, mode, app, &model, &cancel) {
+                        Ok(()) => {
+                            state().hotkeys.set_cancel_active(false);
+                            emit_status("idle", None);
+                        }
+                        Err(e) => {
+                            log::error!("Diktat fehlgeschlagen: {e:#}");
+                            finish_with_error(&state().settings(), mode, format!("{e}"));
+                        }
                     }
+                    *self.phase.lock().unwrap() = Phase::Idle;
                 });
             }
             other => *phase = other,
+        }
+    }
+
+    /// Das Menü „Text bearbeiten“ geht zu: nur dessen Sprachanweisung abbrechen, nicht ein
+    /// Diktat, das neben dem offenen Menü in eine andere App läuft.
+    pub fn cancel_instruction(&self) {
+        let ours = match &*self.phase.lock().unwrap() {
+            Phase::Starting { mode, .. } | Phase::Recording { mode, .. } | Phase::Processing { mode, .. } => {
+                *mode == Mode::Instruction
+            }
+            Phase::Idle => false,
+        };
+        if ours {
+            self.cancel();
         }
     }
 
@@ -236,16 +276,18 @@ impl Dictation {
                 drop(phase);
                 let _ = rec.stop();
                 ducking::restore();
-                if mode == Mode::Instruction {
-                    let _ = state().app.emit_to(crate::editmenu::LABEL, "editmenu-voice", "");
-                }
+                instruction_done(mode, "");
             }
-            Phase::Processing { cancel } => {
+            Phase::Processing { cancel, mode } => {
                 cancel.cancel();
-                *phase = Phase::Processing { cancel };
+                *phase = Phase::Processing { cancel, mode };
                 return;
             }
-            Phase::Starting { .. } | Phase::Idle => {}
+            Phase::Starting { mode, .. } => {
+                drop(phase);
+                instruction_done(mode, "");
+            }
+            Phase::Idle => {}
         }
         state().hotkeys.set_cancel_active(false);
         emit_status("idle", None);
@@ -253,24 +295,15 @@ impl Dictation {
     }
 }
 
-fn schedule_idle(ms: u64) {
-    std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(ms));
-        if matches!(overlay::current(), OverlayPhase::Warning | OverlayPhase::Error | OverlayPhase::Done) {
-            overlay::set(OverlayPhase::Idle, None, false, None);
-        }
-    });
-}
-
-fn finish_with_error(s: &Settings, message: String) {
+fn finish_with_error(s: &Settings, mode: Mode, message: String) {
     ducking::restore();
     state().hotkeys.set_cancel_active(false);
     emit_status("idle", None);
     if s.sounds {
         sounds::play(Sound::Error, s.sound_volume);
     }
-    overlay::set(OverlayPhase::Error, Some(message), false, None);
-    schedule_idle(5000);
+    instruction_done(mode, "");
+    overlay::set_for(5000, OverlayPhase::Error, Some(message), false);
 }
 
 fn cancelled(cancel: &CancelToken) -> bool {
@@ -314,9 +347,7 @@ fn process(
     // Kurze oder stille Aufnahmen verschwinden leise.
     if samples.len() < 16_000 * 3 / 10 || peak < 0.003 {
         log::info!("Aufnahme verworfen (Länge {} Samples, Spitze {peak:.4})", samples.len());
-        if mode == Mode::Instruction {
-            let _ = st.app.emit_to(crate::editmenu::LABEL, "editmenu-voice", "");
-        }
+        instruction_done(mode, "");
         overlay::set(OverlayPhase::Idle, None, false, None);
         return Ok(());
     }
@@ -339,6 +370,7 @@ fn process(
         },
     );
     if cancelled(cancel) {
+        instruction_done(mode, "");
         overlay::set(OverlayPhase::Idle, None, false, None);
         return Ok(());
     }
@@ -347,15 +379,13 @@ fn process(
     let detected_lang = result.language.clone().or(language);
     let cleaned = text::apply_custom_words(&text::clean(&raw, s.remove_fillers), &s.custom_words);
     if cleaned.is_empty() {
-        if mode == Mode::Instruction {
-            let _ = st.app.emit_to(crate::editmenu::LABEL, "editmenu-voice", "");
-        }
+        instruction_done(mode, "");
         overlay::set(OverlayPhase::Idle, None, false, None);
         return Ok(());
     }
 
     if mode == Mode::Instruction {
-        let _ = st.app.emit_to(crate::editmenu::LABEL, "editmenu-voice", cleaned.clone());
+        instruction_done(mode, &cleaned);
         overlay::set(OverlayPhase::Idle, None, false, None);
         return Ok(());
     }
@@ -375,10 +405,17 @@ fn process(
                     custom_words: &s.custom_words,
                 };
                 match block_on_cancellable(st.enhancer.enhance_dictation(&s, &protected, &ctx), cancel) {
-                    Ok(out) => {
-                        source = "enhanced";
-                        text::restore_placeholders(&out, &parts)
-                    }
+                    Ok(out) => match text::restore_placeholders(&out, &parts) {
+                        Some(text) => {
+                            source = "enhanced";
+                            text
+                        }
+                        None => {
+                            log::warn!("Enhance hat ein Snippet verschluckt");
+                            warning = Some(t(&s.ui_language, "enhance_failed"));
+                            expanded
+                        }
+                    },
                     Err(_) if cancelled(cancel) => {
                         overlay::set(OverlayPhase::Idle, None, false, None);
                         return Ok(());
@@ -446,11 +483,9 @@ fn process(
         if s.sounds {
             sounds::play(Sound::Error, s.sound_volume);
         }
-        overlay::set(OverlayPhase::Warning, Some(w), false, None);
-        schedule_idle(3500);
+        overlay::set_for(3500, OverlayPhase::Warning, Some(w), false);
     } else {
-        overlay::set(OverlayPhase::Done, None, enhance, None);
-        schedule_idle(700);
+        overlay::set_for(700, OverlayPhase::Done, None, enhance);
     }
     Ok(())
 }

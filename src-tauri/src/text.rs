@@ -208,12 +208,18 @@ pub fn protect_snippets(text: &str, snippets: &[Snippet]) -> (String, Vec<String
     (out, parts)
 }
 
-pub fn restore_placeholders(text: &str, parts: &[String]) -> String {
+/// Setzt die Snippets wieder ein. `None`, wenn das Modell einen Platzhalter verschluckt hat:
+/// Dann fehlte dem Text ein Snippet, ohne dass es jemand merkt.
+pub fn restore_placeholders(text: &str, parts: &[String]) -> Option<String> {
     let mut out = text.to_string();
     for (i, part) in parts.iter().enumerate() {
-        out = out.replace(&format!("⟦{}⟧", i + 1), part);
+        let placeholder = format!("⟦{}⟧", i + 1);
+        if !out.contains(&placeholder) {
+            return None;
+        }
+        out = out.replace(&placeholder, part);
     }
-    out
+    Some(out)
 }
 
 pub fn word_count(text: &str) -> u32 {
@@ -241,6 +247,14 @@ mod tests {
             "Wir nutzen Kubernetes und Whisper Bird."
         );
         assert_eq!(apply_custom_words("Das ist gut.", &words), "Das ist gut.");
+    }
+
+    #[test]
+    fn verlorene_platzhalter_fallen_auf() {
+        let parts = vec!["Musterstr. 1".to_string(), "12345 Stadt".to_string()];
+        assert_eq!(restore_placeholders("An ⟦1⟧, ⟦2⟧.", &parts).as_deref(), Some("An Musterstr. 1, 12345 Stadt."));
+        assert_eq!(restore_placeholders("An ⟦1⟧.", &parts), None);
+        assert_eq!(restore_placeholders("Hallo.", &[]).as_deref(), Some("Hallo."));
     }
 
     #[test]

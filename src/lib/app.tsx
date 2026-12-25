@@ -1,5 +1,5 @@
-import { createContext, Fragment, useCallback, useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { AlertTriangle, Check, ChevronDown, Copy } from "lucide-react";
 import { api, formatShortcut, on, type Settings, type ShortcutError } from "./api";
 import { KeyTracker, ShortcutCapture } from "./shortcut-capture";
 import { translate, type TKey } from "./i18n";
@@ -9,6 +9,8 @@ interface AppCtx {
   update: (patch: Partial<Settings>) => Promise<ShortcutError[] | null>;
   t: (key: TKey, vars?: Record<string, string | number>) => string;
   lang: string;
+  /** Zeigt einen Fehler unten im Fenster. Für Aktionen ohne eigenen Platz dafür: `.catch(report)`. */
+  report: (error: unknown) => void;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
@@ -21,7 +23,7 @@ interface PendingSave {
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: TKey; text: string } | null>(null);
   // Zuletzt gespeicherter Stand und die Änderungen, die noch darauf warten.
   const saved = useRef<Settings | null>(null);
   const pending = useRef<PendingSave[]>([]);
@@ -33,12 +35,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     if (latest) setSettings(pending.current.reduce<Settings>((s, p) => ({ ...s, ...p.patch }), latest));
   }, []);
 
+  const setSaveError = useCallback((text: string) => setError({ title: "common.save_failed", text }), []);
+  const report = useCallback((e: unknown) => {
+    setError({ title: "common.failed", text: e instanceof Error ? e.message : String(e) });
+  }, []);
+
   useEffect(() => {
     api.getSettings().then(show);
     const changed = on<Settings>("settings-changed", show);
     const failed = on<string>("settings-error", setSaveError);
     return () => { changed(); failed(); };
-  }, [show]);
+  }, [show, setSaveError]);
 
   const update = useCallback((patch: Partial<Settings>) => {
     // Schieberegler: Zwischenwerte, die noch nicht gesendet sind, gar nicht erst speichern.
@@ -69,18 +76,21 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     pending.current = [...pending.current, save];
     show(saved.current);
     return save.result;
-  }, [show]);
+  }, [show, setSaveError]);
 
   if (!settings) return null;
   const lang = settings.ui_language;
   const t = (key: TKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
   return (
-    <Ctx.Provider value={{ settings, update, t, lang }}>
+    <Ctx.Provider value={{ settings, update, t, lang, report }}>
       {children}
-      {saveError && (
-        <div className="notice danger" role="alert" style={{ position: "fixed", zIndex: 10000, inset: "auto 1rem 1rem" }}>
-          <span>{lang === "de" ? "Einstellungen nicht gespeichert" : "Settings not saved"}: {saveError}</span>
-          <button type="button" className="btn small" onClick={() => setSaveError(null)}>OK</button>
+      {error && (
+        <div className="notice danger toast" role="alert">
+          <AlertTriangle size={18} />
+          <div className="spacer selectable">
+            <strong>{t(error.title)}</strong> {error.text}
+          </div>
+          <button type="button" className="btn small" onClick={() => setError(null)}>OK</button>
         </div>
       )}
     </Ctx.Provider>
@@ -191,6 +201,15 @@ export function Dots({ value, max = 5 }: { value: number; max?: number }) {
         <span key={i} className={i < value ? "on" : ""} />
       ))}
     </span>
+  );
+}
+
+/** Große Zahl mit kleinen Einheiten: „21 h 32 min“. */
+export function Figure({ value }: { value: string }) {
+  return (
+    <>
+      {value.split(/\s*([a-z]+)\s*/).map((part, i) => (/^[a-z]+$/.test(part) ? <small key={i}> {part} </small> : part))}
+    </>
   );
 }
 
@@ -374,20 +393,68 @@ export function useEvent<T>(event: string, handler: (payload: T) => void, deps: 
   useEffect(() => on<T>(event, handler), deps);
 }
 
-export function CopyButton({ text, small }: { text: string; small?: boolean }) {
-  const { t } = useApp();
+/** Kopiert `text`; als Funktion erst beim Klick geholt. `icon`: nur das Symbol, für dichte Listen. */
+export function CopyButton({ text, small, icon }: { text: string | (() => Promise<string>); small?: boolean; icon?: boolean }) {
+  const { t, report } = useApp();
   const [done, setDone] = useState(false);
+  const label = done ? t("common.copied") : t("common.copy");
   return (
     <button
       type="button"
-      className={`btn ghost ${small ? "small" : ""}`}
+      className={`btn ghost ${icon ? "icon" : small ? "small" : ""} ${done ? "done" : ""}`}
+      title={icon ? label : undefined}
+      aria-label={icon ? label : undefined}
       onClick={async () => {
-        await api.copyText(text);
-        setDone(true);
-        setTimeout(() => setDone(false), 1200);
+        try {
+          await api.copyText(typeof text === "string" ? text : await text());
+          setDone(true);
+          setTimeout(() => setDone(false), 1200);
+        } catch (e) {
+          report(e);
+        }
       }}
     >
-      {done ? t("common.copied") : t("common.copy")}
+      {done ? <Check size={15} /> : <Copy size={15} />}
+      {!icon && label}
     </button>
+  );
+}
+
+/**
+ * Textfeld, das beim Verlassen speichert – nur, wenn sich etwas geändert hat. Kommt der Wert
+ * von außen neu (zurückgesetzt, nicht gespeichert, bereinigt), zeigt das Feld ihn an.
+ */
+export function DraftInput({ value, onSave, ...props }: { value: string; onSave: (v: string) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur">) {
+  const [draft, setDraft] = useState(value);
+  useLayoutEffect(() => setDraft(value), [value]);
+  return (
+    <input
+      {...props}
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft === value) return;
+        onSave(draft);
+        // Verwirft oder bereinigt `onSave` die Eingabe, gilt wieder der gespeicherte Wert.
+        setDraft(value);
+      }}
+    />
+  );
+}
+
+export function DraftTextarea({ value, onSave, ...props }: { value: string; onSave: (v: string) => void } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange" | "onBlur">) {
+  const [draft, setDraft] = useState(value);
+  useLayoutEffect(() => setDraft(value), [value]);
+  return (
+    <textarea
+      {...props}
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft === value) return;
+        onSave(draft);
+        setDraft(value);
+      }}
+    />
   );
 }
