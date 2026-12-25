@@ -18,10 +18,12 @@ pub fn preset_command(preset: &str) -> &'static str {
         // --ignore-user-config, weil dort MCP-Server eingetragen sein können.
         "codex" => "codex exec --skip-git-repo-check --ignore-user-config --sandbox read-only --disable shell_tool --disable view_image --disable image_generation --disable apps --disable plugins -c web_search=disabled -",
         "gemini" => "gemini --skip-trust -m gemini-2.5-flash -e none --policy no-tools.toml -p \" \"",
-        // Pi liest den Prompt aus stdin; ohne Session-Datei und ohne Tools.
+        // Pi liest den Prompt aus stdin; ohne Session-Datei und ohne Tools. --no-tools gilt in
+        // aktuellen Versionen (geprüft mit 0.73.1) auch für Werkzeuge aus Erweiterungen.
         "pi" => "pi -p --no-session --no-tools",
-        // Copilot CLI nimmt den Prompt aus stdin, -s gibt nur die Antwort aus.
-        "copilot" => "copilot -s --no-ask-user --available-tools=\"\" --disable-builtin-mcps",
+        // Copilot CLI nimmt den Prompt aus stdin, -s gibt nur die Antwort aus. Die Verbote gelten
+        // auch, falls eine Version den leeren Wert von --available-tools anders versteht.
+        "copilot" => "copilot -s --no-ask-user --available-tools=\"\" --disable-builtin-mcps --deny-tool=shell --deny-tool=write --deny-tool=read --deny-tool=url --deny-tool=memory",
         _ => "",
     }
 }

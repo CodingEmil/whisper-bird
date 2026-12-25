@@ -57,9 +57,32 @@ pub fn package_file_name() -> String {
     format!("llama-server.{}", if PACKAGE.0.ends_with(".zip") { "zip" } else { "tar.gz" })
 }
 
+/// Je Start neu gewürfelt. Der Port steht jedem Programm und Benutzer des Rechners offen.
+#[derive(Clone)]
+struct Secret {
+    /// Ohne diesen Schlüssel beantwortet der Server keine Anfragen.
+    key: String,
+    /// Name, unter dem der Server sein Modell meldet. Daran erkennt die App ihren eigenen Server:
+    /// Ein fremdes Programm, das den Port vorher belegt hat, kennt ihn nicht.
+    alias: String,
+}
+
+impl Secret {
+    fn new() -> anyhow::Result<Self> {
+        use ring::rand::SecureRandom;
+        let random = || {
+            let mut bytes = [0u8; 32];
+            ring::rand::SystemRandom::new().fill(&mut bytes).map_err(|_| anyhow::anyhow!("Kein Zufall verfügbar"))?;
+            anyhow::Ok(hex::encode(bytes))
+        };
+        Ok(Self { key: random()?, alias: random()? })
+    }
+}
+
 struct Running {
     child: Child,
     port: u16,
+    secret: Secret,
     model: PathBuf,
     #[cfg(windows)]
     _job: crate::process::Job,
@@ -195,32 +218,32 @@ impl LlamaServer {
         }
     }
 
-    /// Startet den Server für `model` (falls nötig) und liefert den Port,
+    /// Startet den Server für `model` (falls nötig) und liefert Port und Schlüssel,
     /// sobald das Modell geladen ist.
-    pub async fn ensure(&self, model: &Path) -> anyhow::Result<u16> {
+    pub async fn ensure(&self, model: &Path) -> anyhow::Result<(u16, String)> {
         self.touch();
-        let port = {
+        let (port, secret) = {
             let mut guard = self.running.lock().unwrap();
             let reuse = match guard.as_mut() {
-                Some(r) if r.model == model => matches!(r.child.try_wait(), Ok(None)).then_some(r.port),
+                Some(r) if r.model == model => matches!(r.child.try_wait(), Ok(None)).then(|| (r.port, r.secret.clone())),
                 _ => None,
             };
             match reuse {
-                Some(port) => port,
+                Some(found) => found,
                 None => {
                     if let Some(mut old) = guard.take() {
                         let _ = old.child.kill();
                         let _ = old.child.wait();
                     }
                     let running = self.spawn(model)?;
-                    let port = running.port;
+                    let started = (running.port, running.secret.clone());
                     *guard = Some(running);
-                    port
+                    started
                 }
             }
         };
-        self.wait_healthy(port).await?;
-        Ok(port)
+        self.wait_healthy(port, &secret).await?;
+        Ok((port, secret.key))
     }
 
     fn spawn(&self, model: &Path) -> anyhow::Result<Running> {
@@ -229,6 +252,7 @@ impl LlamaServer {
             anyhow::bail!(tr("llama-server ist nicht installiert", "llama-server is not installed"));
         }
         let port = free_port()?;
+        let secret = Secret::new()?;
         let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(8);
         let mut cmd = Command::new(&exe);
         cmd.current_dir(exe.parent().unwrap())
@@ -237,6 +261,9 @@ impl LlamaServer {
             .args(["--host", "127.0.0.1", "--port", &port.to_string()])
             .args(["-ngl", "all", "-c", "16384", "-np", "1", "-t", &threads.to_string()])
             .args(["--no-webui", "--reasoning-budget", "0", "--log-disable"])
+            // Als Umgebungsvariablen: Die Befehlszeile können andere Benutzer mitlesen.
+            .env("LLAMA_API_KEY", &secret.key)
+            .env("LLAMA_ARG_ALIAS", &secret.alias)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
@@ -266,20 +293,29 @@ impl LlamaServer {
         Ok(Running {
             child,
             port,
+            secret,
             model: model.to_path_buf(),
             #[cfg(windows)]
             _job: job,
         })
     }
 
-    async fn wait_healthy(&self, port: u16) -> anyhow::Result<()> {
+    async fn wait_healthy(&self, port: u16, secret: &Secret) -> anyhow::Result<()> {
         let client = reqwest::Client::new();
         let url = format!("http://127.0.0.1:{port}/health");
         let deadline = Instant::now() + Duration::from_secs(180);
         loop {
             if let Ok(resp) = client.get(&url).timeout(Duration::from_secs(2)).send().await {
                 if resp.status().is_success() {
-                    return Ok(());
+                    if is_own_server(&client, port, secret).await {
+                        return Ok(());
+                    }
+                    // Noch nichts Vertrauliches geschickt. Der nächste Versuch nimmt einen neuen Port.
+                    self.stop();
+                    anyhow::bail!(tr(
+                        "Ein anderes Programm antwortet anstelle des llama-server. Bitte erneut versuchen.",
+                        "Another program answers in place of llama-server. Please try again."
+                    ));
                 }
             }
             if !self.is_running() {
@@ -300,6 +336,15 @@ impl Drop for LlamaServer {
     fn drop(&mut self) {
         self.stop();
     }
+}
+
+/// Nennt der Server auf diesem Port den Namen, den nur unser Kindprozess kennt?
+async fn is_own_server(client: &reqwest::Client, port: u16, secret: &Secret) -> bool {
+    let url = format!("http://127.0.0.1:{port}/v1/models");
+    let request = client.get(&url).bearer_auth(&secret.key).timeout(Duration::from_secs(5));
+    let Ok(response) = request.send().await else { return false };
+    let Ok(models) = super::api::json_limited(response).await else { return false };
+    models["data"].as_array().is_some_and(|all| all.iter().any(|m| m["id"] == secret.alias.as_str()))
 }
 
 fn free_port() -> anyhow::Result<u16> {
@@ -342,5 +387,55 @@ mod orphan {
             log::info!("Beende übrig gebliebenen llama-server (PID {pid})");
             let _ = Command::new("kill").arg(pid.to_string()).status();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+
+    /// Ein Server, der auf alles mit 200 und `body` antwortet.
+    fn imposter(body: String) -> u16 {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            for conn in listener.incoming() {
+                let Ok(mut conn) = conn else { return };
+                let _ = conn.read(&mut [0u8; 4096]);
+                let _ = write!(conn, "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+            }
+        });
+        port
+    }
+
+    #[tokio::test]
+    async fn fremder_server_auf_dem_port_faellt_auf() {
+        let secret = Secret::new().unwrap();
+        assert_ne!(secret.key, secret.alias);
+        let client = reqwest::Client::new();
+        for body in [r#"{"status":"ok"}"#, r#"{"data":[{"id":"local"}]}"#, "", "kein JSON"] {
+            assert!(!is_own_server(&client, imposter(body.into()), &secret).await, "{body}");
+        }
+        let own = format!(r#"{{"data":[{{"id":"{}"}}]}}"#, secret.alias);
+        assert!(is_own_server(&client, imposter(own), &secret).await);
+    }
+
+    /// Mit dem echten llama-server: `WHISPER_BIRD_LLAMA_DIR` zeigt auf dessen Ordner (darin
+    /// `LLAMA_TAG/llama-server`), `WHISPER_BIRD_LLAMA_MODEL` auf eine kleine GGUF-Datei.
+    #[tokio::test]
+    #[ignore]
+    async fn echter_server_verlangt_den_schluessel() {
+        let server = LlamaServer::new(std::env::var_os("WHISPER_BIRD_LLAMA_DIR").unwrap().into());
+        let model = PathBuf::from(std::env::var_os("WHISPER_BIRD_LLAMA_MODEL").unwrap());
+        let (port, key) = server.ensure(&model).await.unwrap();
+        assert_eq!(server.ensure(&model).await.unwrap(), (port, key.clone()), "läuft weiter");
+        let base_url = format!("http://127.0.0.1:{port}/v1");
+        let request = |api_key| super::super::api::ChatRequest {
+            base_url: &base_url, api_key, model: "local", system: "s", user: "u", max_tokens: 4,
+            timeout: Duration::from_secs(30), disable_thinking: true, allow_truncated: true,
+        };
+        assert!(super::super::api::chat(request(None)).await.is_err());
+        super::super::api::chat(request(Some(&key))).await.unwrap();
     }
 }

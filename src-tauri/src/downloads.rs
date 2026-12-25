@@ -171,6 +171,15 @@ async fn run(app: &AppHandle, req: &DownloadRequest, cancel: &AtomicBool) -> any
                 anyhow::bail!("abgebrochen");
             }
             let chunk = chunk?;
+            if req.size > 0 && have + chunk.len() as u64 > req.size {
+                // Die Prüfsumme käme erst am Ende; bis dahin wäre die Festplatte voll.
+                drop(file);
+                remove_partial(&req.dest);
+                anyhow::bail!(crate::i18n::tr(
+                    "Die Datei ist größer als erwartet. Download abgebrochen.",
+                    "The file is larger than expected. Download stopped."
+                ));
+            }
             file.write_all(&chunk).await?;
             have += chunk.len() as u64;
             if last_emit.elapsed() >= Duration::from_millis(150) {

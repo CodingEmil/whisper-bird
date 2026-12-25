@@ -45,7 +45,7 @@ fn space_before_punct_re() -> &'static Regex {
 
 /// Bereinigt ein Roh-Transkript.
 pub fn clean(text: &str, remove_fillers: bool) -> String {
-    let mut t = text.replace(['\r', '\n'], " ").trim().to_string();
+    let mut t = text.replace(['\r', '\n', '\u{2028}', '\u{2029}'], " ").trim().to_string();
     let lower = t.to_lowercase();
     let stripped = lower.trim_matches(|c: char| c.is_ascii_punctuation() || c.is_whitespace());
     if HALLUCINATIONS.iter().any(|h| stripped == h.trim_matches(|c: char| c.is_ascii_punctuation())) {
@@ -237,6 +237,7 @@ mod tests {
         assert_eq!(clean("äh, ich wollte ähm sagen", true), "Ich wollte sagen");
         assert_eq!(clean("Untertitel der Amara.org-Community", true), "");
         assert_eq!(clean("hallo welt .", false), "Hallo welt.");
+        assert_eq!(clean("eins\u{2028}zwei\r\ndrei", false), "Eins zwei drei");
     }
 
     #[test]

@@ -405,7 +405,12 @@ fn process(
                     custom_words: &s.custom_words,
                 };
                 match block_on_cancellable(st.enhancer.enhance_dictation(&s, &protected, &ctx), cancel) {
-                    Ok(out) => match text::restore_placeholders(&out, &parts) {
+                    // Umbrüche des Modells könnten im Terminal einer Entwicklungsumgebung Befehle
+                    // abschicken. Die Snippets des Nutzers behalten ihre: Sie kommen erst danach.
+                    Ok(out) => match text::restore_placeholders(
+                        &insert::clean_text(&out, foreground::active_app().may_run_lines()),
+                        &parts,
+                    ) {
                         Some(text) => {
                             source = "enhanced";
                             text
